@@ -21,6 +21,7 @@ CATEGORIES = {"MEN", "WOMEN", "FAMILY", "SPECIAL"}
 ID_RE = re.compile(r"^[A-Za-z0-9_\-]{1,80}$")
 PRIVACY_TTL_S = 24 * 3600
 MAX_BEDS = 50
+MAX_REROUTES = 3        # after the 3rd re-route fails, the case is escalated (enforced inside the transactions)
 MAX_ATTEMPTS = 12
 RETRYABLE_CANCEL = {"TransactionConflict", "ThrottlingError", "ProvisionedThroughputExceeded"}
 RETRYABLE_CLIENT = {"ThrottlingException", "ProvisionedThroughputExceededException", "RequestLimitExceeded",
@@ -34,6 +35,17 @@ def _clean(v):
         return {k: _clean(x) for k, x in v.items()}
     if isinstance(v, list):
         return [_clean(x) for x in v]
+    return v
+
+
+def _to_ddb(v):
+    """DynamoDB takes Decimal, not float; sets/tuples become lists."""
+    if isinstance(v, float):
+        return Decimal(str(v))
+    if isinstance(v, dict):
+        return {k: _to_ddb(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_to_ddb(x) for x in v]
     return v
 
 
@@ -91,25 +103,87 @@ class Engine:
         if category not in CATEGORIES or not (0 <= out_of_service <= capacity):
             raise AlaavError("VALIDATION_ERROR", "bad category/capacity")
         now = int(now if now is not None else time.time())
-        item = dict(extra, PK=f"SHELTER#{shelter_id}", SK="META", shelter_id=shelter_id, category=category,
+        item = dict(_to_ddb(extra), PK=f"SHELTER#{shelter_id}", SK="META", shelter_id=shelter_id, category=category,
                     capacity=capacity, available=capacity - out_of_service, held=0, occupied=0,
                     out_of_service=out_of_service, version=0, last_updated=now)
         self.table.put_item(Item=item)
 
-    def create_case(self, case_id, now=None, status="NEW"):
+    def create_case(self, case_id, now=None, status="NEW", extra=None):
+        """Create a case. Returns (item, created). A second create with the same id returns the existing
+        item and created=False (this is what makes duplicate submits idempotent)."""
         _id("case_id", case_id)
         now = int(now if now is not None else time.time())
-        self.table.put_item(Item={
-            "PK": f"CASE#{case_id}", "SK": "META", "case_id": case_id, "status": status, "created_at": now,
-            "GSI1PK": f"STATUS#{status}", "GSI1SK": f"{now:013d}", "reroutes": 0, "ttl": now + PRIVACY_TTL_S},
-            ConditionExpression="attribute_not_exists(PK)")
+        item = dict(_to_ddb(extra or {}), PK=f"CASE#{case_id}", SK="META", case_id=case_id, status=status,
+                    created_at=now, updated_at=now, GSI1PK=f"STATUS#{status}", GSI1SK=f"{now:013d}",
+                    reroutes=0, ttl=now + PRIVACY_TTL_S)
+        try:
+            self.table.put_item(Item=item, ConditionExpression="attribute_not_exists(PK)")
+            return _clean(item), True
+        except ClientError as e:
+            if e.response["Error"]["Code"] != "ConditionalCheckFailedException":
+                raise
+            return self.get_case(case_id), False
+
+    def set_case_plan(self, case_id, plan, now):
+        """Informational: the matcher output + explanation shown in the UI. Not part of any invariant."""
+        self.table.update_item(
+            Key={"PK": f"CASE#{case_id}", "SK": "META"}, ConditionExpression="attribute_exists(PK)",
+            UpdateExpression="SET #p = :p, explanation = :e, updated_at = :n",
+            ExpressionAttributeNames={"#p": "plan"},
+            ExpressionAttributeValues={":p": _to_ddb(plan), ":e": plan.get("explanation", ""), ":n": int(now)})
+
+    def set_hold_expiry_scheduled(self, hold_id, ok):
+        self.table.update_item(Key={"PK": f"HOLD#{hold_id}", "SK": "META"},
+                               UpdateExpression="SET expiry_scheduled = :b",
+                               ExpressionAttributeValues={":b": bool(ok)})
+
+    def escalate_case(self, case_id, reason_codes, now):
+        """NEW/MATCHED -> NEEDS_REVIEW + audit event, atomically. Returns False if the case had moved on."""
+        now = int(now)
+        items = [{"Update": {
+            "Key": {"PK": f"CASE#{case_id}", "SK": "META"},
+            "UpdateExpression": "SET #s = :s, GSI1PK = :g, updated_at = :n REMOVE active_hold_id",
+            "ConditionExpression": "attribute_exists(PK) AND #s IN (:a, :b)",
+            "ExpressionAttributeNames": {"#s": "status"},
+            "ExpressionAttributeValues": {":s": "NEEDS_REVIEW", ":g": "STATUS#NEEDS_REVIEW", ":n": now,
+                                          ":a": "NEW", ":b": "MATCHED"}}},
+            self._audit_item(case_id, now, type="CASE_ESCALATED", from_state=None, to_state=None,
+                             actor_role="system", reasons=list(reason_codes))]
+        codes, _ = self._transact(items)
+        return codes is None
+
+    # ------------------------------------------------------------ reads used by the flow / sweeper / API
+    def _scan_all(self, **kw):
+        kw.setdefault("ConsistentRead", True)
+        out = []
+        while True:
+            r = self.table.scan(**kw)
+            out += r["Items"]
+            if "LastEvaluatedKey" not in r:
+                return [_clean(i) for i in out]
+            kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+
+    def list_shelters(self):
+        """Consistent read of every shelter (demo scale: ~12). Never returns PIN hashes."""
+        items = self._scan_all(FilterExpression=Attr("PK").begins_with("SHELTER#") & Attr("SK").eq("META"))
+        return [{k: v for k, v in i.items() if k != "pin_hash"} for i in items]
+
+    def list_expired_holds(self, now):
+        return self._scan_all(FilterExpression=Attr("PK").begins_with("HOLD#") & Attr("state").eq("HELD")
+                              & Attr("expires_at").lte(int(now)))
+
+    def list_cases_by_status(self, status, limit=100):
+        r = self.table.query(IndexName="GSI1", KeyConditionExpression="GSI1PK = :p",
+                             ExpressionAttributeValues={":p": f"STATUS#{status}"}, Limit=limit,
+                             ScanIndexForward=False)
+        return [_clean(i) for i in r["Items"] if i["SK"] == "META"]
 
     # ------------------------------------------------------------ audit
     @staticmethod
-    def _audit_item(case_id, now, **f):
-        ms = int(time.time() * 1000)
+    def _audit_item(case_id, now, seq=0, **f):
+        ms = int(time.time() * 1000)     # seq orders several events written in the same transaction
         return {"Put": {"Item": dict(
-            f, PK=f"CASE#{case_id}", SK=f"EVT#{ms:013d}#{uuid.uuid4().hex[:8]}", case_id=case_id,
+            f, PK=f"CASE#{case_id}", SK=f"EVT#{ms:013d}#{seq:02d}#{uuid.uuid4().hex[:8]}", case_id=case_id,
             at=now, ttl=now + PRIVACY_TTL_S)}}
 
     # ------------------------------------------------------------ transaction runner
@@ -182,10 +256,11 @@ class Engine:
             {"Update": {   # 3: case must still be reservable (blocks a 2nd active hold for one case)
                 "Key": {"PK": f"CASE#{case_id}", "SK": "META"},
                 "UpdateExpression": "SET #s = :ip, GSI1PK = :g1, active_hold_id = :h, updated_at = :now",
-                "ConditionExpression": "attribute_exists(PK) AND #s IN (:s1, :s2)",
+                "ConditionExpression": "attribute_exists(PK) AND #s IN (:s1, :s2) AND "
+                                       "(attribute_not_exists(reroutes) OR reroutes <= :maxr)",
                 "ExpressionAttributeNames": {"#s": "status"},
                 "ExpressionAttributeValues": {":ip": "IN_PROGRESS", ":g1": "STATUS#IN_PROGRESS", ":h": hold_id,
-                                              ":now": now, ":s1": states.RESERVABLE_CASE_STATES[0],
+                                              ":now": now, ":maxr": MAX_REROUTES, ":s1": states.RESERVABLE_CASE_STATES[0],
                                               ":s2": states.RESERVABLE_CASE_STATES[1]}}},
             self._audit_item(case_id, now, type="HOLD_CREATED", hold_id=hold_id, shelter_id=shelter_id,
                              beds=beds, from_state=None, to_state="HELD", actor_role="system", hold_version=1),
@@ -208,6 +283,9 @@ class Engine:
             c = self.get_case(case_id)
             if c is None:
                 raise AlaavError("CASE_NOT_FOUND", "no such case", case_id=case_id)
+            if c["status"] in states.RESERVABLE_CASE_STATES and c.get("reroutes", 0) > MAX_REROUTES:
+                raise AlaavError("REROUTE_CAP_EXCEEDED", f"case already used {MAX_REROUTES} re-routes",
+                                 case_id=case_id, reroutes=c.get("reroutes"))
             raise AlaavError("CASE_STATE_CONFLICT", "case is not in a reservable state",
                              case_id=case_id, status=c["status"], active_hold_id=c.get("active_hold_id"))
         if codes[0] == "ConditionalCheckFailed":
@@ -280,7 +358,8 @@ class Engine:
                 raise AlaavError("HOLD_EXPIRED", "hold deadline passed; it cannot be confirmed",
                                  hold_id=hold_id, expires_at=h["expires_at"])
 
-            codes, attempts = self._transact(self._transition_items(h, to_state, spec, role, now))
+            codes, attempts = self._transact(self._transition_items(h, to_state, spec, role, now,
+                                                                       via=(actor or {}).get("via", "api")))
             if codes is None:
                 return {"result": "applied", "hold_id": hold_id, "from_state": cur, "state": to_state,
                         "version": h["version"] + 1, "attempts": attempts}
@@ -289,15 +368,17 @@ class Engine:
                 continue        # someone else moved it first: re-read and re-decide (noop / illegal)
         raise AlaavError("CONFLICT_RETRY_EXHAUSTED", "hold kept changing underneath us; safe to retry")
 
-    def _transition_items(self, h, to, spec, role, now):
+    def _transition_items(self, h, to, spec, role, now, via="direct"):
         n, sid, cid, hid = h["beds"], h["shelter_id"], h["case_id"], h["hold_id"]
         hold_upd = {"Update": {
             "Key": {"PK": f"HOLD#{hid}", "SK": "META"},
-            "UpdateExpression": "SET #st = :to, #v = #v + :one, GSI2SK = :g2, updated_at = :now, decided_by = :by",
+            "UpdateExpression": "SET #st = :to, #v = #v + :one, GSI2SK = :g2, updated_at = :now, decided_by = :by, "
+                                "decided_via = :via",
             "ConditionExpression": "#st = :from AND #v = :ver",
             "ExpressionAttributeNames": {"#st": "state", "#v": "version"},
             "ExpressionAttributeValues": {":to": to, ":from": h["state"], ":ver": h["version"], ":one": 1,
-                                          ":g2": f"{to}#{h['created_at']:013d}", ":now": now, ":by": role}}}
+                                          ":g2": f"{to}#{h['created_at']:013d}", ":now": now, ":by": role,
+                                          ":via": via}}}
         items = [hold_upd]
         if (spec.d_available, spec.d_held, spec.d_occupied) != (0, 0, 0):
             conds = ["attribute_exists(PK)"]
@@ -313,21 +394,38 @@ class Engine:
                 "ExpressionAttributeNames": {"#v": "version"},
                 "ExpressionAttributeValues": {":da": spec.d_available * n, ":dh": spec.d_held * n,
                                               ":do": spec.d_occupied * n, ":one": 1, ":now": now, ":n": n}}})
+        escalated = False
         if spec.case_status:
-            vals = {":s": spec.case_status, ":g1": f"STATUS#{spec.case_status}", ":now": now, ":h": hid}
+            status = spec.case_status
+            vals = {":g1": None, ":now": now, ":h": hid}
+            cond = "active_hold_id = :h"
             upd = "SET #s = :s, GSI1PK = :g1, updated_at = :now"
+            add = ""
             if to in states.REROUTE_TO:
-                upd += ", reroutes = if_not_exists(reroutes, :z) + :one"
-                vals.update({":z": 0, ":one": 1})
+                # re-route accounting + cap, atomically with the state change (CLAUDE.md section 6)
+                case = self.get_case(cid)
+                r = int(case.get("reroutes", 0)) if case else 0
+                escalated = r + 1 > MAX_REROUTES
+                if escalated:
+                    status = "NEEDS_REVIEW"
+                upd += ", reroutes = :rnew"
+                add = " ADD tried_shelters :ss"
+                cond += " AND reroutes = :r"
+                vals.update({":rnew": r + 1, ":r": r, ":ss": {sid}})
+            vals.update({":s": status, ":g1": f"STATUS#{status}"})
             if spec.release_case_hold:
                 upd += " REMOVE active_hold_id"
             items.append({"Update": {
-                "Key": {"PK": f"CASE#{cid}", "SK": "META"}, "UpdateExpression": upd,
-                "ConditionExpression": "active_hold_id = :h",
+                "Key": {"PK": f"CASE#{cid}", "SK": "META"}, "UpdateExpression": upd + add,
+                "ConditionExpression": cond,
                 "ExpressionAttributeNames": {"#s": "status"}, "ExpressionAttributeValues": vals}})
         items.append(self._audit_item(cid, now, type="HOLD_TRANSITION", hold_id=hid, shelter_id=sid, beds=n,
-                                      from_state=h["state"], to_state=to, actor_role=role,
+                                      from_state=h["state"], to_state=to, actor_role=role, via=via,
                                       hold_version=h["version"] + 1))
+        if escalated:
+            items.append(self._audit_item(cid, now, seq=1, type="CASE_ESCALATED", from_state=None, to_state=None,
+                                          actor_role="system", hold_id=hid,
+                                          reasons=["REROUTE_CAP_EXCEEDED"]))
         return items
 
     # ------------------------------------------------------------ verification helpers (used by tests)
@@ -352,7 +450,8 @@ class Engine:
         assert s["available"] + s["held"] + s["occupied"] + s["out_of_service"] == s["capacity"], s
         holds = self.list_holds_consistent(shelter_id)
         assert s["held"] == sum(h["beds"] for h in holds if h["state"] == "HELD"), (s, holds)
-        assert s["occupied"] == sum(h["beds"] for h in holds if h["state"] in ("CONFIRMED", "ARRIVED")), (s, holds)
+        baseline = s.get("seed_occupied", 0)      # SIMULATED people already inside at the start of the night
+        assert s["occupied"] == baseline + sum(h["beds"] for h in holds if h["state"] in ("CONFIRMED", "ARRIVED")), (s, holds)
         by_case = {}
         for h in holds:
             if h["state"] in ("HELD", "CONFIRMED"):

@@ -1,0 +1,346 @@
+{
+  "run": "1797609018",
+  "api": "deployed alaav-dev (ap-southeast-2)",
+  "finished_utc": "2026-12-18T15:52:19.245912+00:00",
+  "failed_checks": [],
+  "log": [
+    {
+      "t": "15:50:21",
+      "req": "POST /admin/reset-night",
+      "role": "control",
+      "status": 200
+    },
+    {
+      "check": "reset-night 200",
+      "ok": true,
+      "detail": "12"
+    },
+    {
+      "t": "15:50:22",
+      "req": "GET /shelters",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "check": "12 synthetic shelters, labelled simulated",
+      "ok": true,
+      "detail": "Demo data: occupancy is simulated. Shelter names and locations are synthetic. Distances are approx straight-line."
+    },
+    {
+      "check": "shelter list leaks no PINs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "t": "15:50:24",
+      "req": "POST /cases",
+      "role": "volunteer",
+      "status": 201
+    },
+    {
+      "check": "201 and a HELD hold at the nearest eligible shelter",
+      "ok": true,
+      "detail": "SYN-09"
+    },
+    {
+      "check": "expiry schedule was created in EventBridge Scheduler",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "t": "15:50:25",
+      "req": "POST /cases",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "check": "duplicate submit -> 200, same case, same hold",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "t": "15:50:26",
+      "req": "GET /cases/C-smoke-1797609018-a",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "check": "case IN_PROGRESS with 1 audit event",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "t": "15:50:27",
+      "req": "POST /shelters/SYN-09/holds/H-0452eb8c261345d7/decline",
+      "role": "shelter",
+      "status": 401
+    },
+    {
+      "check": "wrong PIN -> 401",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "t": "15:50:28",
+      "req": "POST /shelters/SYN-09/holds/H-0452eb8c261345d7/decline",
+      "role": "shelter",
+      "status": 401
+    },
+    {
+      "check": "another shelter's PIN -> 401",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "t": "15:50:29",
+      "req": "POST /admin/reset-night",
+      "role": "volunteer",
+      "status": 403
+    },
+    {
+      "check": "volunteer cannot reset the night -> 403",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "t": "15:50:30",
+      "req": "GET /shelters",
+      "role": null,
+      "status": 401
+    },
+    {
+      "check": "no credentials -> 401",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "t": "15:50:31",
+      "req": "POST /shelters/SYN-09/holds/H-0452eb8c261345d7/decline",
+      "role": "shelter",
+      "status": 200
+    },
+    {
+      "check": "decline applied and a new hold exists at another shelter",
+      "ok": true,
+      "detail": "SYN-08"
+    },
+    {
+      "check": "re-route did not pick the decliner again",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "t": "15:50:33",
+      "req": "POST /shelters/SYN-09/holds/H-0452eb8c261345d7/decline",
+      "role": "shelter",
+      "status": 200
+    },
+    {
+      "check": "decline delivered twice is a no-op",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "t": "15:50:34",
+      "req": "GET /shelters",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "check": "SYN-09 beds returned (held back to 0)",
+      "ok": true,
+      "detail": "{'shelter_id': 'SYN-09', 'name': 'SYNTHETIC Shelter 09 (Saket area)', 'category': 'FAMILY', 'lat': 28.524, 'lng': 77.206, 'capacity': 20, 'available': 7, 'held': 0, 'occupied': 12, 'out_of_service': 1, 'last_updated': 1797609031, 'updated_minutes_ago': 0}"
+    },
+    {
+      "t": "15:50:35",
+      "req": "POST /shelters/SYN-08/holds/H-b304aeb5db184501/accept",
+      "role": "shelter",
+      "status": 200
+    },
+    {
+      "check": "accept -> CONFIRMED",
+      "ok": true,
+      "detail": "{'result': 'applied', 'hold_id': 'H-b304aeb5db184501', 'from_state': 'HELD', 'state': 'CONFIRMED', 'version': 2, 'attempts': 1}"
+    },
+    {
+      "t": "15:50:36",
+      "req": "GET /cases/C-smoke-1797609018-a",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "check": "audit timeline shows create, decline, create, confirm",
+      "ok": true,
+      "detail": "[('HOLD_CREATED', 'HELD'), ('HOLD_TRANSITION', 'DECLINED'), ('HOLD_CREATED', 'HELD'), ('HOLD_TRANSITION', 'CONFIRMED')]"
+    },
+    {
+      "t": "15:50:37",
+      "req": "POST /cases",
+      "role": "volunteer",
+      "status": 201
+    },
+    {
+      "check": "medical case -> NEEDS_REVIEW with no hold",
+      "ok": true,
+      "detail": "['MEDICAL_CONCERN']"
+    },
+    {
+      "t": "15:50:38",
+      "req": "POST /cases",
+      "role": "volunteer",
+      "status": 201
+    },
+    {
+      "check": "deployed hold TTL is ~90 s (expires_at - request time, +-15 s for clock skew)",
+      "ok": true,
+      "detail": "91 s"
+    },
+    {
+      "t": "15:50:44",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:50:50",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:50:56",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:51:02",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:51:08",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:51:14",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:51:20",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:51:27",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:51:33",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:51:39",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:51:45",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:51:51",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:51:57",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:52:03",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:52:09",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "15:52:15",
+      "req": "GET /cases/C-smoke-1797609018-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "check": "hold expired and the case was re-routed automatically",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "expiry was fired by the Scheduler (not the sweeper)",
+      "ok": true,
+      "detail": "via=scheduler"
+    },
+    {
+      "observed_expiry_lateness_s": 2
+    },
+    {
+      "check": "new hold at a different shelter",
+      "ok": true,
+      "detail": "SYN-10"
+    },
+    {
+      "t": "15:52:16",
+      "req": "GET /shelters",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "check": "available + held + occupied + out_of_service == capacity for all 12",
+      "ok": true,
+      "detail": "all ok"
+    },
+    {
+      "t": "15:52:18",
+      "req": "POST /admin/reset-night",
+      "role": "control",
+      "status": 200
+    },
+    {
+      "check": "reset-night restores the seed",
+      "ok": true,
+      "detail": "{'cases': 3, 'holds': 4, 'idem': 4, 'events': 8, 'other': 1}"
+    },
+    {
+      "t": "15:52:19",
+      "req": "GET /shelters",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "check": "no holds left after reset",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

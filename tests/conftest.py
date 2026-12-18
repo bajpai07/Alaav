@@ -144,3 +144,85 @@ def pytest_sessionfinish(session, exitstatus):
     d = ROOT / "eval" / "results"
     d.mkdir(parents=True, exist_ok=True)
     (d / "test-run-latest.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+
+
+# --------------------------------------------------------------------------- flow / API fixtures
+class FakeScheduler:
+    """Stands in for EventBridge Scheduler in integration tests (the REAL one is exercised by the deployed smoke test)."""
+
+    def __init__(self):
+        self.created, self.fail = [], False
+
+    def create_schedule(self, **kw):
+        if self.fail:
+            raise RuntimeError("scheduler unavailable (simulated)")
+        self.created.append(kw)
+        return {"ScheduleArn": "arn:fake"}
+
+
+class Clock:
+    def __init__(self):
+        self.now = int(time.time())
+
+    def __call__(self):
+        return self.now
+
+    def advance(self, s):
+        self.now += s
+
+
+class FlowEnv:
+    def __init__(self, engine):
+        import json as _json
+        from alaav.config import Config
+        from alaav.flow import Flow
+        from handlers import api as api_mod
+        self.engine, self.clock, self.scheduler = engine, Clock(), FakeScheduler()
+        self.cfg = Config(table=engine.table_name, region=os.environ["AWS_REGION"], hold_seconds=90,
+                          expiry_lambda_arn="arn:aws:lambda:test:0:function:expiry",
+                          scheduler_role_arn="arn:aws:iam::0:role/scheduler", schedule_group="default",
+                          allowed_origins=("http://localhost:5173",))
+        self.flow = Flow(engine, self.scheduler, self.cfg, self.clock)
+        self.api = api_mod.make_handler(engine, self.flow, self.cfg, self.clock)
+        self.seed = _json.loads((ROOT / "data" / "shelters.json").read_text(encoding="utf-8"))
+        self.logs = []
+
+    def pin(self, role):
+        return self.seed["demo_roles"][role]
+
+    def shelter_pin(self, sid):
+        return next(s["demo_pin"] for s in self.seed["shelters"] if s["shelter_id"] == sid)
+
+    def call(self, method, path, body=None, role="volunteer", pin=None, headers=None, query=""):
+        import json as _json
+        h = {"content-type": "application/json"}
+        if role:
+            h["x-alaav-role"] = role
+            h["x-alaav-pin"] = pin if pin is not None else (self.pin(role) if role in ("volunteer", "control") else "")
+        h.update(headers or {})
+        event = {"version": "2.0", "rawPath": path, "rawQueryString": query, "headers": h,
+                 "requestContext": {"http": {"method": method, "path": path}, "requestId": "test-req"},
+                 "body": None if body is None else (body if isinstance(body, str) else _json.dumps(body)),
+                 "isBase64Encoded": False}
+        r = self.api(event, None)
+        return r["statusCode"], (_json.loads(r["body"]) if r.get("body") else None)
+
+    def shelter_call(self, sid, path, pin=None):
+        return self.call("POST", path, role="shelter", pin=pin if pin is not None else self.shelter_pin(sid),
+                         headers={"x-alaav-shelter": sid})
+
+
+# a family-eligible group near Saket: SYN-09 is closest, SYN-08 next
+SAKET = dict(men=0, women=1, children=1, relationship=None, medical=False, confidence=0.95,
+             lat=28.524, lng=77.206, landmark="near test landmark")
+
+
+@pytest.fixture
+def flow_env(engine):
+    """Fresh seeded state on the dedicated test table; fully purged afterwards."""
+    from alaav.seed import seed_shelters
+    _purge_all(engine)
+    env = FlowEnv(engine)
+    seed_shelters(engine, ROOT / "data" / "shelters.json", now=env.clock())
+    yield env
+    _purge_all(engine)

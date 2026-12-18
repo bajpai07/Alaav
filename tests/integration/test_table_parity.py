@@ -27,7 +27,18 @@ def test_test_table_schema_equals_dev_table_schema():
 
 
 def test_dev_table_holds_no_test_data():
+    """alaav-dev may hold seeded shelters/roles and real demo cases, but never anything a test created
+    (test ids carry a per-run tag like T1a2b3c4d-)."""
+    import re
     s = boto3.Session(profile_name=os.environ.get("AWS_PROFILE"), region_name=os.environ["AWS_REGION"])
     t = s.resource("dynamodb").Table("alaav-dev")
-    r = t.scan(Select="COUNT", ConsistentRead=True)
-    assert r["Count"] == 0, "alaav-dev must stay empty until real seed data is loaded deliberately"
+    items, kw = [], dict(ProjectionExpression="PK", ConsistentRead=True)
+    while True:
+        r = t.scan(**kw)
+        items += r["Items"]
+        if "LastEvaluatedKey" not in r:
+            break
+        kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+    tagged = [i["PK"] for i in items if re.search(r"\bT[0-9a-f]{8}-|[#-]T[0-9a-f]{8}-", i["PK"])]
+    assert tagged == [], f"test data leaked into alaav-dev: {tagged[:5]}"
+    assert len(items) >= 14, "dev should hold the 12 seeded shelters + 2 role records"

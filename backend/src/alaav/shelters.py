@@ -25,7 +25,7 @@ def load_shelters(path, now):
         avail = s["capacity"] - s["held"] - s["occupied"] - s["out_of_service"]
         if avail < 0:
             raise AlaavError("VALIDATION_ERROR", f"counters exceed capacity: {s['shelter_id']}")
-        item = {k: v for k, v in s.items() if k != "updated_minutes_ago"}
+        item = {k: v for k, v in s.items() if k not in ("updated_minutes_ago", "demo_pin")}   # never carry PINs
         item.update(available=avail, last_updated=now - s["updated_minutes_ago"] * 60, synthetic=True)
         out.append(item)
     return out

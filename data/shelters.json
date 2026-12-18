@@ -12,7 +12,8 @@
       "out_of_service": 4,
       "held": 0,
       "occupied": 31,
-      "updated_minutes_ago": 8
+      "updated_minutes_ago": 8,
+      "demo_pin": "1101"
     },
     {
       "shelter_id": "SYN-02",
@@ -24,7 +25,8 @@
       "out_of_service": 0,
       "held": 0,
       "occupied": 22,
-      "updated_minutes_ago": 25
+      "updated_minutes_ago": 25,
+      "demo_pin": "1102"
     },
     {
       "shelter_id": "SYN-03",
@@ -36,7 +38,8 @@
       "out_of_service": 0,
       "held": 0,
       "occupied": 44,
-      "updated_minutes_ago": 140
+      "updated_minutes_ago": 140,
+      "demo_pin": "1103"
     },
     {
       "shelter_id": "SYN-04",
@@ -48,7 +51,8 @@
       "out_of_service": 2,
       "held": 0,
       "occupied": 13,
-      "updated_minutes_ago": 12
+      "updated_minutes_ago": 12,
+      "demo_pin": "1104"
     },
     {
       "shelter_id": "SYN-05",
@@ -60,7 +64,8 @@
       "out_of_service": 0,
       "held": 0,
       "occupied": 21,
-      "updated_minutes_ago": 50
+      "updated_minutes_ago": 50,
+      "demo_pin": "1105"
     },
     {
       "shelter_id": "SYN-06",
@@ -72,7 +77,8 @@
       "out_of_service": 0,
       "held": 0,
       "occupied": 9,
-      "updated_minutes_ago": 5
+      "updated_minutes_ago": 5,
+      "demo_pin": "1106"
     },
     {
       "shelter_id": "SYN-07",
@@ -84,7 +90,8 @@
       "out_of_service": 36,
       "held": 0,
       "occupied": 0,
-      "updated_minutes_ago": 300
+      "updated_minutes_ago": 300,
+      "demo_pin": "1107"
     },
     {
       "shelter_id": "SYN-08",
@@ -96,7 +103,8 @@
       "out_of_service": 0,
       "held": 0,
       "occupied": 7,
-      "updated_minutes_ago": 18
+      "updated_minutes_ago": 18,
+      "demo_pin": "1108"
     },
     {
       "shelter_id": "SYN-09",
@@ -108,7 +116,8 @@
       "out_of_service": 1,
       "held": 0,
       "occupied": 12,
-      "updated_minutes_ago": 9
+      "updated_minutes_ago": 9,
+      "demo_pin": "1109"
     },
     {
       "shelter_id": "SYN-10",
@@ -120,7 +129,8 @@
       "out_of_service": 0,
       "held": 0,
       "occupied": 20,
-      "updated_minutes_ago": 70
+      "updated_minutes_ago": 70,
+      "demo_pin": "1110"
     },
     {
       "shelter_id": "SYN-11",
@@ -132,7 +142,8 @@
       "out_of_service": 0,
       "held": 0,
       "occupied": 5,
-      "updated_minutes_ago": 95
+      "updated_minutes_ago": 95,
+      "demo_pin": "1111"
     },
     {
       "shelter_id": "SYN-12",
@@ -144,8 +155,14 @@
       "out_of_service": 0,
       "held": 0,
       "occupied": 3,
-      "updated_minutes_ago": 30
+      "updated_minutes_ago": 30,
+      "demo_pin": "1112"
     }
   ],
-  "_note_fields": "updated_minutes_ago is SIMULATED freshness; the loader turns it into last_updated = now - minutes. available is derived: capacity - held - occupied - out_of_service."
+  "_note_fields": "updated_minutes_ago is SIMULATED freshness; the loader turns it into last_updated = now - minutes. available is derived: capacity - held - occupied - out_of_service.",
+  "demo_roles": {
+    "_label": "DEMO ONLY - NOT PRODUCTION AUTH. These PINs are public in this repo on purpose. Real deployments need real authentication.",
+    "volunteer": "2468",
+    "control": "9753"
+  }
 }
