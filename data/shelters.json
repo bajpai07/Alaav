@@ -1,0 +1,151 @@
+{
+  "_label": "SYNTHETIC DATA. Names are invented; coordinates are approximate neighbourhood centres in the Delhi area, NOT the locations of real shelters. Occupancy is SIMULATED. Do not present as real.",
+  "synthetic": true,
+  "shelters": [
+    {
+      "shelter_id": "SYN-01",
+      "name": "SYNTHETIC Shelter 01 (Kashmere Gate area)",
+      "lat": 28.6675,
+      "lng": 77.229,
+      "category": "MEN",
+      "capacity": 40,
+      "out_of_service": 4,
+      "held": 0,
+      "occupied": 31,
+      "updated_minutes_ago": 8
+    },
+    {
+      "shelter_id": "SYN-02",
+      "name": "SYNTHETIC Shelter 02 (Old Delhi / Jama Masjid area)",
+      "lat": 28.6507,
+      "lng": 77.2334,
+      "category": "FAMILY",
+      "capacity": 30,
+      "out_of_service": 0,
+      "held": 0,
+      "occupied": 22,
+      "updated_minutes_ago": 25
+    },
+    {
+      "shelter_id": "SYN-03",
+      "name": "SYNTHETIC Shelter 03 (Yamuna Pushta area)",
+      "lat": 28.669,
+      "lng": 77.251,
+      "category": "MEN",
+      "capacity": 50,
+      "out_of_service": 0,
+      "held": 0,
+      "occupied": 44,
+      "updated_minutes_ago": 140
+    },
+    {
+      "shelter_id": "SYN-04",
+      "name": "SYNTHETIC Shelter 04 (Connaught Place area)",
+      "lat": 28.6315,
+      "lng": 77.2167,
+      "category": "WOMEN",
+      "capacity": 20,
+      "out_of_service": 2,
+      "held": 0,
+      "occupied": 13,
+      "updated_minutes_ago": 12
+    },
+    {
+      "shelter_id": "SYN-05",
+      "name": "SYNTHETIC Shelter 05 (Sarai Kale Khan area)",
+      "lat": 28.588,
+      "lng": 77.258,
+      "category": "FAMILY",
+      "capacity": 24,
+      "out_of_service": 0,
+      "held": 0,
+      "occupied": 21,
+      "updated_minutes_ago": 50
+    },
+    {
+      "shelter_id": "SYN-06",
+      "name": "SYNTHETIC Shelter 06 (Karol Bagh area)",
+      "lat": 28.651,
+      "lng": 77.19,
+      "category": "FAMILY",
+      "capacity": 18,
+      "out_of_service": 0,
+      "held": 0,
+      "occupied": 9,
+      "updated_minutes_ago": 5
+    },
+    {
+      "shelter_id": "SYN-07",
+      "name": "SYNTHETIC Shelter 07 (Laxmi Nagar area)",
+      "lat": 28.63,
+      "lng": 77.277,
+      "category": "MEN",
+      "capacity": 36,
+      "out_of_service": 36,
+      "held": 0,
+      "occupied": 0,
+      "updated_minutes_ago": 300
+    },
+    {
+      "shelter_id": "SYN-08",
+      "name": "SYNTHETIC Shelter 08 (Lajpat Nagar area)",
+      "lat": 28.568,
+      "lng": 77.243,
+      "category": "WOMEN",
+      "capacity": 16,
+      "out_of_service": 0,
+      "held": 0,
+      "occupied": 7,
+      "updated_minutes_ago": 18
+    },
+    {
+      "shelter_id": "SYN-09",
+      "name": "SYNTHETIC Shelter 09 (Saket area)",
+      "lat": 28.524,
+      "lng": 77.206,
+      "category": "FAMILY",
+      "capacity": 20,
+      "out_of_service": 1,
+      "held": 0,
+      "occupied": 12,
+      "updated_minutes_ago": 9
+    },
+    {
+      "shelter_id": "SYN-10",
+      "name": "SYNTHETIC Shelter 10 (Rohini area)",
+      "lat": 28.738,
+      "lng": 77.114,
+      "category": "MEN",
+      "capacity": 45,
+      "out_of_service": 0,
+      "held": 0,
+      "occupied": 20,
+      "updated_minutes_ago": 70
+    },
+    {
+      "shelter_id": "SYN-11",
+      "name": "SYNTHETIC Shelter 11 (Dwarka area)",
+      "lat": 28.592,
+      "lng": 77.046,
+      "category": "FAMILY",
+      "capacity": 22,
+      "out_of_service": 0,
+      "held": 0,
+      "occupied": 5,
+      "updated_minutes_ago": 95
+    },
+    {
+      "shelter_id": "SYN-12",
+      "name": "SYNTHETIC Shelter 12 (Nizamuddin area, special-needs)",
+      "lat": 28.589,
+      "lng": 77.25,
+      "category": "SPECIAL",
+      "capacity": 10,
+      "out_of_service": 0,
+      "held": 0,
+      "occupied": 3,
+      "updated_minutes_ago": 30
+    }
+  ],
+  "_note_fields": "updated_minutes_ago is SIMULATED freshness; the loader turns it into last_updated = now - minutes. available is derived: capacity - held - occupied - out_of_service."
+}

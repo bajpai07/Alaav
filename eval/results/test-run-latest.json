@@ -1,0 +1,1046 @@
+{
+  "suite": "all-tests",
+  "note": "Real run against a real DynamoDB table; nothing here is hand-written.",
+  "run_tag": "T046ccd00",
+  "started_utc": "2026-12-18T13:36:12.168199+00:00",
+  "finished_utc": "2026-12-18T13:39:18.197711+00:00",
+  "region": "ap-southeast-2",
+  "table": "alaav-test",
+  "python": "3.12.10",
+  "exit_status": 0,
+  "table_state": {
+    "purged_before_run": 0,
+    "items_left_after_run": 0
+  },
+  "counts": {
+    "passed": 120
+  },
+  "results": [
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_20_concurrent_holds_vs_5_beds",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 12.11,
+      "evidence": {
+        "attempted": 20,
+        "beds": 5,
+        "succeeded": 5,
+        "rejected": 15,
+        "reject_codes": [
+          "INSUFFICIENT_CAPACITY"
+        ],
+        "transaction_attempts_winners": 5,
+        "transaction_attempts_losers": 18,
+        "requests_that_had_to_retry_on_contention": 3
+      },
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_same_case_many_concurrent_attempts_gives_one_active_hold",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.041,
+      "evidence": {
+        "succeeded": 1,
+        "reject_codes": [
+          "CASE_STATE_CONFLICT"
+        ]
+      },
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_same_idempotency_key_x10_sequential",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 10.025,
+      "evidence": {
+        "requests": 10,
+        "holds": 1,
+        "available": 3
+      },
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_same_idempotency_key_x10_concurrent",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.195,
+      "evidence": {
+        "requests": 10,
+        "available": 3,
+        "held": 2
+      },
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_idempotency_key_reused_with_different_params_is_rejected",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 2.022,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_ineligible_category_rejected_without_side_effects",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 1.998,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_request_larger_than_available_is_rejected",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 1.44,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_input_validation",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.235,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_confirm_then_arrive_moves_beds_held_to_occupied",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.774,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_confirmed_no_show_release_returns_beds",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 2.616,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_operator_cancel_from_held_returns_beds",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 1.74,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_decline_returns_beds_atomically_and_second_delivery_is_noop",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 2.877,
+      "evidence": {
+        "first": "applied",
+        "second": "noop",
+        "available": 5,
+        "held": 0
+      },
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_expiry_returns_beds_and_second_delivery_is_noop",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 2.021,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_expiry_before_deadline_is_noop",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 1.491,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_stale_expiry_cannot_release_confirmed_hold",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.515,
+      "evidence": {
+        "late_expiry_result": "noop",
+        "reason": "STALE_VERSION",
+        "hold_state": "CONFIRMED",
+        "occupied": 2
+      },
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_expired_hold_cannot_be_confirmed_even_before_scheduler_runs",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 1.453,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_confirm_after_real_expiry_is_illegal",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 1.802,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_confirm_vs_expiry_race_exactly_one_wins",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 29.765,
+      "evidence": {
+        "rounds": 12,
+        "CONFIRMED": 11,
+        "EXPIRED": 1
+      },
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_illegal_transitions_return_structured_errors[path0-ARRIVED-ILLEGAL_TRANSITION]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.068,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_illegal_transitions_return_structured_errors[path1-RELEASED-ILLEGAL_TRANSITION]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.083,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_illegal_transitions_return_structured_errors[path2-DECLINED-ILLEGAL_TRANSITION]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.54,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_illegal_transitions_return_structured_errors[path3-EXPIRED-ILLEGAL_TRANSITION]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.598,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_illegal_transitions_return_structured_errors[path4-CANCELLED-ILLEGAL_TRANSITION]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 4.102,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_illegal_transitions_return_structured_errors[path5-CONFIRMED-ILLEGAL_TRANSITION]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.483,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_illegal_transitions_return_structured_errors[path6-CONFIRMED-ILLEGAL_TRANSITION]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.48,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_illegal_transitions_return_structured_errors[path7-HELD-ILLEGAL_TRANSITION]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 2.892,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_illegal_transitions_return_structured_errors[path8-BOGUS-VALIDATION_ERROR]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 2.644,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_wrong_actor_is_forbidden",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.508,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_unknown_hold",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.288,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_every_transition_writes_exactly_one_audit_event",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 2.367,
+      "evidence": {
+        "events": [
+          [
+            "HOLD_CREATED",
+            null,
+            "HELD",
+            "system"
+          ],
+          [
+            "HOLD_TRANSITION",
+            "HELD",
+            "CONFIRMED",
+            "shelter"
+          ],
+          [
+            "HOLD_TRANSITION",
+            "CONFIRMED",
+            "ARRIVED",
+            "shelter"
+          ]
+        ]
+      },
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_audit_for_decline_expire_cancel_release",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 6.817,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_reservation_engine.py::test_db_level_guard_blocks_stale_expiry_even_if_app_checks_were_bypassed",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 2.656,
+      "evidence": {
+        "reason_codes": [
+          "ConditionalCheckFailed",
+          "ConditionalCheckFailed",
+          "None",
+          "None"
+        ]
+      },
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_table_parity.py::test_test_table_schema_equals_dev_table_schema",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.214,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/integration/test_table_parity.py::test_dev_table_holds_no_test_data",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 2.257,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_men_only_need_men_shelter",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_women_only_may_use_women_or_family",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_women_with_children_may_use_women_or_family",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_confirmed_family_with_men_and_women_needs_family_shelter",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_man_with_children_confirmed_family_goes_to_family",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_mixed_men_and_women_not_confirmed_family_goes_to_human[unrelated]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_mixed_men_and_women_not_confirmed_family_goes_to_human[None]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_man_with_children_not_confirmed_family_goes_to_human",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_children_alone",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_medical_concern",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_group_size_limit_is_more_than_six[6-False]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_group_size_limit_is_more_than_six[7-True]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_confidence_threshold[0.8-False]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_confidence_threshold[0.79-True]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_confidence_threshold[0.0-True]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_confidence_threshold[1.0-False]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_confidence_threshold[None-True]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_critical_missing_fields_force_review_but_noncritical_do_not",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_no_gps_forces_review",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_zero_people_forces_review",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_all_reasons_are_reported_not_just_the_first",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad0]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad1]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad2]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad3]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad4]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad5]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad6]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad7]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad8]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad9]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad10]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad11]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad12]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad13]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_eligibility.py::test_invalid_input_is_a_structured_error[bad14]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_geo.py::test_one_degree_of_longitude_at_equator",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_geo.py::test_zero_and_symmetry_and_known_delhi_pair",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_geo.py::test_antipodal_is_half_circumference",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_special_shelter_is_never_auto_assigned_even_if_perfect",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_special_never_chosen_when_alternatives_exist_and_is_farther_or_closer",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_fully_out_of_service_shelter_is_skipped",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_category_mismatch_is_rejected_with_a_readable_reason",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_not_enough_beds_is_rejected_and_says_how_many",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_too_far_is_rejected",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_closer_shelter_ranks_first",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_equal_distance_more_available_beds_wins",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_full_tie_is_broken_by_shelter_id",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_distance_within_100m_is_a_tie_so_beds_decide",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_stale_occupancy_is_demoted_below_fresh_even_when_closer",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_staleness_boundary_is_strictly_more_than_two_hours",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_low_capacity_is_flagged_but_not_a_rejection",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_review_cases_return_no_shelters_at_all",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_no_shelters_at_all_is_no_match",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_explanation_names_shelter_distance_beds_and_freshness",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_does_not_mutate_inputs_and_is_json_serialisable",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_input_order_does_not_matter",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_same_input_same_output_100_times",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.041,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_data_men_near_kashmere_gate",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.002,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_data_woman_and_child_near_saket",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher.py::test_data_every_scenario_never_returns_special_or_empty_shelter",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.013,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher_properties.py::test_deterministic_pure_and_serialisable",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 2.509,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher_properties.py::test_input_order_never_changes_the_result",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.276,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher_properties.py::test_hard_safety_invariants_for_everything_ranked",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.596,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher_properties.py::test_review_triggers_are_never_auto_matched",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.026,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher_properties.py::test_ranking_order_and_every_decision_has_reasons",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 3.722,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_matcher_properties.py::test_distance_reported_is_the_haversine_distance",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 2.782,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_retry_exhaustion.py::test_reserve_gives_up_cleanly_after_bounded_retries",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.002,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_retry_exhaustion.py::test_contention_mixed_with_condition_failure_is_still_retried_not_misread",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_retry_exhaustion.py::test_clean_condition_failure_is_not_retried",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_retry_exhaustion.py::test_recovers_if_contention_clears_before_the_cap",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_retry_exhaustion.py::test_throttling_client_errors_are_retried_with_the_same_cap",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_retry_exhaustion.py::test_transition_gives_up_cleanly_too",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_shelters_data.py::test_file_is_labelled_synthetic_everywhere",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_shelters_data.py::test_ten_to_twelve_unique_shelters_in_delhi_area_with_valid_fields",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_shelters_data.py::test_capacity_invariant_holds_for_every_shelter_and_nothing_is_negative",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_shelters_data.py::test_data_covers_the_cases_the_matcher_must_handle",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.001,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_states.py::test_legal_transitions_exact_set",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_states.py::test_terminal_states_have_no_exits[ARRIVED]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_states.py::test_terminal_states_have_no_exits[DECLINED]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_states.py::test_terminal_states_have_no_exits[EXPIRED]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_states.py::test_terminal_states_have_no_exits[RELEASED]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_states.py::test_terminal_states_have_no_exits[CANCELLED]",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_states.py::test_acknowledged_is_cut",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_states.py::test_every_transition_conserves_beds",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    },
+    {
+      "test": "tests/unit/test_states.py::test_expiry_only_by_scheduler_and_shelter_actions_only_by_shelter",
+      "phase": "call",
+      "outcome": "passed",
+      "duration_s": 0.0,
+      "evidence": {},
+      "failure": null
+    }
+  ]
+}

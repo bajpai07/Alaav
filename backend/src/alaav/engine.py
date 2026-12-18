@@ -38,7 +38,9 @@ def _clean(v):
 
 
 def _sleep_backoff(attempt):
-    # full jitter, capped: no retry storms
+    # full jitter, capped: no retry storms; no point sleeping after the final attempt
+    if attempt >= MAX_ATTEMPTS - 1:
+        return
     time.sleep(random.uniform(0, min(0.4, 0.015 * (2 ** attempt))))
 
 
