@@ -1,4 +1,4 @@
-# ALAAV - CLAUDE.md (project spec + engineering rules)
+﻿# ALAAV - CLAUDE.md (project spec + engineering rules)
 Cold-night shelter coordination for Winter Hacks 2026 (WeMakeDevs x AWS Builder Center). Read this file fully at the start of every session.
 
 ## 0. Hackathon rules (violations = disqualification)
@@ -10,7 +10,7 @@ Cold-night shelter coordination for Winter Hacks 2026 (WeMakeDevs x AWS Builder 
 
 ## 1. Environment
 - Native Windows 11, PowerShell, VS Code. NO WSL, NO Docker. Use PowerShell syntax and Windows-safe paths. Avoid `sam local` and `--use-container`; use pure-Python dependencies where possible.
-- AWS CLI profile `alaav`, region ap-south-1 (Bedrock Nova 2 Lite via global inference profile, check actual availability). Never put keys in chat, code or Git. `.gitignore` must exclude env files, build output, node_modules, .aws-sam.
+- AWS CLI profile `alaav`, region ap-southeast-2 (Bedrock Nova 2 Lite via global inference profile, check actual availability). Never put keys in chat, code or Git. `.gitignore` must exclude env files, build output, node_modules, .aws-sam.
 - Python 3.12 backend, React + Vite + TypeScript + Tailwind + MapLibre frontend, AWS SAM for infra.
 - Verify service availability, model IDs, IAM permissions (incl. inference-profile + foundation-model ARNs for Bedrock) and SDK versions BEFORE depending on them. Say what you could not verify.
 

@@ -1,0 +1,50 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: ALAAV - cold-night shelter coordination (Winter Hacks 2026). Phase 1 skeleton - empty table only.
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+
+Resources:
+  AlaavTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'alaav-${Stage}'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: PK, AttributeType: S }
+        - { AttributeName: SK, AttributeType: S }
+        - { AttributeName: GSI1PK, AttributeType: S }
+        - { AttributeName: GSI1SK, AttributeType: S }
+        - { AttributeName: GSI2PK, AttributeType: S }
+        - { AttributeName: GSI2SK, AttributeType: S }
+      KeySchema:
+        - { AttributeName: PK, KeyType: HASH }
+        - { AttributeName: SK, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        # case board: GSI1PK = STATUS#<case status>, GSI1SK = created_at
+        - IndexName: GSI1
+          KeySchema:
+            - { AttributeName: GSI1PK, KeyType: HASH }
+            - { AttributeName: GSI1SK, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+        # shelter inbox: GSI2PK = SHELTER#<id>, GSI2SK = <hold state>#<created_at>
+        - IndexName: GSI2
+          KeySchema:
+            - { AttributeName: GSI2PK, KeyType: HASH }
+            - { AttributeName: GSI2SK, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+      # TTL is ONLY the 24h privacy cleanup (imprecise, up to ~48h late). Never used for hold expiry.
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+        - { Key: project, Value: alaav }
+
+Outputs:
+  TableName:
+    Value: !Ref AlaavTable
