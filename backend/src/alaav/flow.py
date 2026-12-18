@@ -9,9 +9,12 @@ from . import engine as eng_mod
 from .eligibility import Group
 from .errors import AlaavError
 from .expiry import schedule_expiry
+from .extraction import summary as extraction_summary
+from .extraction import to_case_payload, validate_report_text
 from .log import log
 from .matcher import match
 
+TEXT_FIELDS = {"text", "lat", "lng"}
 FIELDS = {"men", "women", "children", "relationship", "medical", "confidence", "missing", "lat", "lng", "landmark"}
 KEY_RE = re.compile(r"^[A-Za-z0-9_\-]{1,60}$")
 CAPACITY_CODES = ("INSUFFICIENT_CAPACITY", "INELIGIBLE_CATEGORY", "SHELTER_NOT_FOUND")
@@ -64,8 +67,10 @@ def _plan_summary(res):
 
 
 class Flow:
-    def __init__(self, engine, scheduler, cfg, clock):
+    def __init__(self, engine, scheduler, cfg, clock, extractor=None):
+        """extractor: callable(text) -> ExtractionResult (the ONLY place a model is involved)."""
         self.eng, self.scheduler, self.cfg, self.clock = engine, scheduler, cfg, clock
+        self.extractor = extractor
 
     # ---------------------------------------------------------------- views
     def hold_view(self, hold_id):
@@ -85,16 +90,44 @@ class Flow:
         return {"case_id": case_id, "status": c["status"], "decision": plan.get("decision"),
                 "explanation": plan.get("explanation", ""), "review_reasons": plan.get("review_reasons", []),
                 "reroutes": c.get("reroutes", 0), "tried_shelters": sorted(c.get("tried_shelters", [])),
+                "extraction": c.get("extraction"),
                 "hold": self.hold_view(c["active_hold_id"]) if c.get("active_hold_id") else None}
 
     # ---------------------------------------------------------------- submit
+    def _structured_from_text(self, payload, case_id, idem_key):
+        """Raw-report mode: validate everything BEFORE any model call; GPS is the location."""
+        extra = sorted(set(payload) - TEXT_FIELDS)
+        if extra:
+            raise AlaavError("VALIDATION_ERROR", f"'text' cannot be combined with: {extra}", fields=extra)
+        text = validate_report_text(payload["text"])
+        lat, lng = payload.get("lat"), payload.get("lng")
+        parse_case_payload({"lat": lat, "lng": lng})          # validates lat/lng only (counts default to 0)
+        if idem_key and self.eng.get_case(case_id) is not None:
+            return None, None                                  # duplicate submit: do not call the model again
+        if self.extractor is None:
+            raise AlaavError("VALIDATION_ERROR", "raw text reports are not enabled on this deployment")
+        res = self.extractor(text)
+        log("extraction", outcome="ok" if res.ok else "failed", attempts=res.attempts, code=res.failure or "-")
+        return parse_case_payload(to_case_payload(res, lat, lng))[1], extraction_summary(res)
+
     def submit_case(self, payload, idem_key=None):
-        group, stored = parse_case_payload(payload)
         if idem_key is not None and not KEY_RE.match(idem_key):
             raise AlaavError("VALIDATION_ERROR", "idempotency-key must match [A-Za-z0-9_-]{1,60}")
         case_id = f"C-{idem_key}" if idem_key else f"C-{uuid.uuid4().hex[:16]}"
         now = self.clock()
-        _, created = self.eng.create_case(case_id, now, extra={"input": stored})
+        meta = None
+        if isinstance(payload, dict) and "text" in payload:
+            stored, meta = self._structured_from_text(payload, case_id, idem_key)
+            if stored is None:
+                view = self.case_view(case_id)
+                view["created"] = False
+                return view
+        else:
+            _, stored = parse_case_payload(payload)
+        extra = {"input": stored}
+        if meta is not None:
+            extra["extraction"] = meta
+        _, created = self.eng.create_case(case_id, now, extra=extra)
         if created:
             log("case_created", case_id=case_id)
             self.plan(case_id)

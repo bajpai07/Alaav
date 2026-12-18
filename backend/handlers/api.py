@@ -138,7 +138,8 @@ def _get_case(event, h, p, actor, engine, flow, cfg, clock, parse_body):
                                       "hold_id", "beds", "reasons", "at")} for e in engine.list_events(p["case_id"])]
     return _resp(200, {"case": {"case_id": view["case_id"], "status": view["status"], "reroutes": view["reroutes"],
                                 "tried_shelters": view["tried_shelters"], "input": case["input"]},
-                       "hold": view["hold"], "plan": case.get("plan"), "events": events})
+                       "hold": view["hold"], "plan": case.get("plan"), "extraction": case.get("extraction"),
+                       "events": events})
 
 
 def _list_shelters(event, h, p, actor, engine, flow, cfg, clock, parse_body):
@@ -175,6 +176,11 @@ def handler(event, context):
         from alaav.flow import Flow
         cfg = Config.from_env()
         engine = Engine(cfg.table, cfg.region)
-        flow = Flow(engine, boto3.client("scheduler", region_name=cfg.region), cfg, lambda: int(time.time()))
+        from botocore.config import Config as BotoConfig
+        from alaav.extraction import extract
+        bedrock = boto3.client("bedrock-runtime", region_name=cfg.region,
+                               config=BotoConfig(read_timeout=10, connect_timeout=3, retries={"max_attempts": 1}))
+        flow = Flow(engine, boto3.client("scheduler", region_name=cfg.region), cfg, lambda: int(time.time()),
+                    extractor=lambda text: extract(text, bedrock, cfg.bedrock_model_id))
         _cached = make_handler(engine, flow, cfg, lambda: int(time.time()))
     return _cached(event, context)

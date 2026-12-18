@@ -14,6 +14,7 @@ class Config:
     scheduler_role_arn: str = ""
     schedule_group: str = "default"
     allowed_origins: tuple = ()
+    bedrock_model_id: str = "global.amazon.nova-2-lite-v1:0"
 
     @classmethod
     def from_env(cls):
@@ -27,4 +28,5 @@ class Config:
                    expiry_lambda_arn=os.environ.get("EXPIRY_LAMBDA_ARN", ""),
                    scheduler_role_arn=os.environ.get("SCHEDULER_ROLE_ARN", ""),
                    schedule_group=os.environ.get("SCHEDULE_GROUP", "default"),
-                   allowed_origins=tuple(o for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o))
+                   allowed_origins=tuple(o for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o),
+                   bedrock_model_id=os.environ.get("BEDROCK_MODEL_ID", "global.amazon.nova-2-lite-v1:0"))

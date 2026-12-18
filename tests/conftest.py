@@ -127,8 +127,9 @@ def pytest_runtest_makereport(item, call):
 
 
 def pytest_sessionfinish(session, exitstatus):
-    if not _results:
-        return
+    kinds = {("unit" if "tests/unit" in r["test"].replace("\\", "/") else "integration") for r in _results}
+    if kinds != {"unit", "integration"}:
+        return          # a partial run must never overwrite the "last full run" evidence file
     counts = {}
     for r in _results:
         counts[r["outcome"]] = counts.get(r["outcome"], 0) + 1
@@ -171,6 +172,22 @@ class Clock:
         self.now += s
 
 
+class FakeExtractor:
+    """Stands in for the Bedrock extraction step. `result` is what it returns; `delegate` can route the text
+    through the REAL extract() with a fake Bedrock client instead (to test fail-safe / injection paths)."""
+
+    def __init__(self):
+        from alaav.extraction import Extraction, ExtractionResult
+        self.calls, self.delegate = [], None
+        self.result = ExtractionResult(True, Extraction(
+            men=0, women=1, children=1, relationship="family", location_text="Saket metro", medical_concern=False,
+            children_alone=False, notes_en="Woman with one child.", confidence=0.95), 1, None, 3, "fake")
+
+    def __call__(self, text):
+        self.calls.append(text)
+        return self.delegate(text) if self.delegate else self.result
+
+
 class FlowEnv:
     def __init__(self, engine):
         import json as _json
@@ -182,7 +199,8 @@ class FlowEnv:
                           expiry_lambda_arn="arn:aws:lambda:test:0:function:expiry",
                           scheduler_role_arn="arn:aws:iam::0:role/scheduler", schedule_group="default",
                           allowed_origins=("http://localhost:5173",))
-        self.flow = Flow(engine, self.scheduler, self.cfg, self.clock)
+        self.extractor = FakeExtractor()
+        self.flow = Flow(engine, self.scheduler, self.cfg, self.clock, extractor=self.extractor)
         self.api = api_mod.make_handler(engine, self.flow, self.cfg, self.clock)
         self.seed = _json.loads((ROOT / "data" / "shelters.json").read_text(encoding="utf-8"))
         self.logs = []
