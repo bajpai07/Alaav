@@ -11,9 +11,9 @@ Parameters:
     Default: 90          # demo value; use 600 for a realistic hold
     MinValue: 1
     MaxValue: 3600
-  AllowedOrigin:
-    Type: String
-    Default: http://localhost:5173   # the ONLY browser origin allowed by CORS (add the CloudFront URL in Phase 6)
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: http://localhost:5173,http://127.0.0.1:5173   # explicit list, no wildcard; add the hosted origin in Phase 10
 
 Globals:
   Function:
@@ -111,8 +111,7 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        AllowOrigins:
-          - !Ref AllowedOrigin
+        AllowOrigins: !Ref AllowedOrigins
         AllowHeaders: [content-type, idempotency-key, x-alaav-role, x-alaav-pin]
         AllowMethods: [GET, POST, OPTIONS]
         MaxAge: 600
@@ -163,6 +162,7 @@ Resources:
         Decline:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Path: '/shelters/{shelter_id}/holds/{hold_id}/decline', Method: POST }
+        ShelterInbox: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: '/shelters/{shelter_id}/inbox', Method: GET } }
         ResetNight: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /admin/reset-night, Method: POST } }
 
   # Runs (a) the one-time per-hold schedules from EventBridge Scheduler, (b) a 1-minute sweeper safety net.

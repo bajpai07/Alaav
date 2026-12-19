@@ -14,6 +14,7 @@ if os.path.isdir(_SRC) and _SRC not in sys.path:
 
 from alaav.auth import authenticate                                  # noqa: E402
 from alaav.errors import AlaavError                                  # noqa: E402
+from alaav.geo import haversine_km                                   # noqa: E402
 from alaav.log import log                                            # noqa: E402
 from alaav.seed import reset_night                                   # noqa: E402
 
@@ -36,6 +37,7 @@ ROUTES = [  # (method, regex, allowed roles, name)
     ("GET", r"/shelters", {"volunteer", "control"}, "list_shelters"),
     ("POST", rf"/shelters/(?P<shelter_id>{SEG})/holds/(?P<hold_id>{SEG})/(?P<action>accept|decline)",
      {"shelter"}, "shelter_action"),
+    ("GET", rf"/shelters/(?P<shelter_id>{SEG})/inbox", {"shelter"}, "shelter_inbox"),
     ("POST", r"/admin/reset-night", {"control"}, "reset_night"),
 ]
 
@@ -153,8 +155,41 @@ def _list_shelters(event, h, p, actor, engine, flow, cfg, clock, parse_body):
 
 
 def _shelter_action(event, h, p, actor, engine, flow, cfg, clock, parse_body):
-    fn = flow.accept if p["action"] == "accept" else flow.decline
-    return _resp(200, fn(p["shelter_id"], p["hold_id"]))
+    if p["action"] == "accept":
+        return _resp(200, flow.accept(p["shelter_id"], p["hold_id"]))
+    body = parse_body(event) if event.get("body") else {}
+    if not isinstance(body, dict) or set(body) - {"reason"}:
+        raise AlaavError("VALIDATION_ERROR", "body may only contain 'reason'")
+    return _resp(200, flow.decline(p["shelter_id"], p["hold_id"], body.get("reason")))
+
+
+def _shelter_inbox(event, h, p, actor, engine, flow, cfg, clock, parse_body):
+    """Also serves as the shelter 'login check': authenticate() already verified this shelter's PIN."""
+    now = clock()
+    sh = engine.get_shelter(p["shelter_id"])
+    if sh is None:
+        raise AlaavError("NOT_FOUND", "no such shelter")
+    cap = {k: sh[k] for k in ("capacity", "available", "held", "occupied", "out_of_service")}
+    ok = all(v >= 0 for v in cap.values()) and (
+        cap["available"] + cap["held"] + cap["occupied"] + cap["out_of_service"] == cap["capacity"])
+    holds = []
+    for hd in sorted(engine.list_shelter_holds(p["shelter_id"]), key=lambda x: x["expires_at"]):
+        if hd["state"] not in ("HELD", "CONFIRMED"):
+            continue
+        case = engine.get_case(hd["case_id"]) or {}
+        i = case.get("input") or {}
+        dist = None
+        if isinstance(i.get("lat"), (int, float)) and isinstance(i.get("lng"), (int, float)):
+            dist = round(haversine_km(i["lat"], i["lng"], sh["lat"], sh["lng"]), 1)
+        holds.append({"hold_id": hd["hold_id"], "case_ref": hd["case_id"][-8:].upper(), "state": hd["state"],
+                      "beds": hd["beds"], "expires_at": hd["expires_at"], "expired": hd["state"] == "HELD" and now >= hd["expires_at"],
+                      "men": i.get("men", 0), "women": i.get("women", 0), "children": i.get("children", 0),
+                      "relationship": i.get("relationship"), "medical": bool(i.get("medical")),
+                      "distance_km": dist})
+    return _resp(200, {"shelter": {"shelter_id": sh["shelter_id"], "name": sh["name"], "category": sh["category"],
+                                   **cap, "last_updated": sh["last_updated"],
+                                   "invariant_ok": ok},
+                       "holds": holds, "server_time": now, "notice": NOTICE})
 
 
 def _reset_night(event, h, p, actor, engine, flow, cfg, clock, parse_body):

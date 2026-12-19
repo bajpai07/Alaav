@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react'
 import CaseStatus from './CaseStatus'
 import ReportForm from './ReportForm'
+import ShelterApp from './ShelterApp'
 
 const idFromHash = () => (location.hash.startsWith('#/case/') ? decodeURIComponent(location.hash.slice(7)) : null)
+const isShelter = () => location.hash.startsWith('#/shelter')
 
 export default function App() {
   const [caseId, setCaseId] = useState<string | null>(idFromHash)
+  const [shelter, setShelter] = useState(isShelter)
 
   useEffect(() => {
-    const f = () => setCaseId(idFromHash())
+    const f = () => { setCaseId(idFromHash()); setShelter(isShelter()) }
     window.addEventListener('hashchange', f)
     return () => window.removeEventListener('hashchange', f)
   }, [])
 
   const open = (id: string) => { location.hash = `#/case/${encodeURIComponent(id)}` }
-  const fresh = () => { location.hash = '' ; setCaseId(null) }
+  const fresh = () => { location.hash = ''; setCaseId(null) }
 
   return (
     <div className="mx-auto min-h-screen max-w-md pb-16">
@@ -23,10 +26,13 @@ export default function App() {
       </div>
       <div className="flex items-center justify-between px-4 pt-4">
         <span className="text-lg font-extrabold tracking-[.25em] text-amber">ALAAV</span>
-        <span className="text-xs text-mute">Volunteer</span>
+        <nav className="flex gap-1 rounded-full border border-line bg-panel p-1 text-xs" aria-label="Role">
+          <a href="#" className={`rounded-full px-3 py-1 ${shelter ? 'text-mute' : 'bg-amber font-semibold text-ink'}`}>Volunteer</a>
+          <a href="#/shelter" className={`rounded-full px-3 py-1 ${shelter ? 'bg-amber font-semibold text-ink' : 'text-mute'}`}>Shelter</a>
+        </nav>
       </div>
       <main className="px-4 pt-4">
-        {caseId ? <CaseStatus key={caseId} caseId={caseId} onNew={fresh} /> : <ReportForm onCreated={open} />}
+        {shelter ? <ShelterApp /> : caseId ? <CaseStatus key={caseId} caseId={caseId} onNew={fresh} /> : <ReportForm onCreated={open} />}
       </main>
       <footer className="px-4 pt-10 text-center text-[11px] leading-relaxed text-mute">
         Shelters are synthetic. Demo PINs are not production authentication. Not an emergency service: in danger, call 112.

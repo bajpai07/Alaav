@@ -18,6 +18,7 @@ TEXT_FIELDS = {"text", "lat", "lng"}
 FIELDS = {"men", "women", "children", "relationship", "medical", "confidence", "missing", "lat", "lng", "landmark"}
 KEY_RE = re.compile(r"^[A-Za-z0-9_\-]{1,60}$")
 CAPACITY_CODES = ("INSUFFICIENT_CAPACITY", "INELIGIBLE_CATEGORY", "SHELTER_NOT_FOUND")
+DECLINE_REASONS = {"FULL", "NO_STAFF", "NOT_SUITABLE", "OTHER"}   # optional, audit only
 PLAN_ROUNDS = 3
 STUCK_AFTER_S = 30
 
@@ -193,9 +194,11 @@ class Flow:
         return self.eng.transition(hold_id, "CONFIRMED", {"role": "shelter", "shelter_id": shelter_id},
                                    now=self.clock())
 
-    def decline(self, shelter_id, hold_id):
-        out = self.eng.transition(hold_id, "DECLINED", {"role": "shelter", "shelter_id": shelter_id},
-                                  now=self.clock())
+    def decline(self, shelter_id, hold_id, reason=None):
+        if reason is not None and reason not in DECLINE_REASONS:
+            raise AlaavError("VALIDATION_ERROR", f"reason must be one of {sorted(DECLINE_REASONS)}", field="reason")
+        out = self.eng.transition(hold_id, "DECLINED",
+                                  {"role": "shelter", "shelter_id": shelter_id, "reason": reason}, now=self.clock())
         if out["result"] == "applied":
             out["reroute"] = self._after_release(self.eng.get_hold(hold_id)["case_id"])
         return out

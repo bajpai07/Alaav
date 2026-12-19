@@ -168,6 +168,18 @@ class Engine:
         items = self._scan_all(FilterExpression=Attr("PK").begins_with("SHELTER#") & Attr("SK").eq("META"))
         return [{k: v for k, v in i.items() if k != "pin_hash"} for i in items]
 
+    def list_shelter_holds(self, shelter_id):
+        """Shelter inbox via GSI2 (eventually consistent; every ACTION is still validated by the transaction)."""
+        _id("shelter_id", shelter_id)
+        out, kw = [], dict(IndexName="GSI2", KeyConditionExpression="GSI2PK = :p",
+                           ExpressionAttributeValues={":p": f"SHELTER#{shelter_id}"})
+        while True:
+            r = self.table.query(**kw)
+            out += [_clean(i) for i in r["Items"] if i["PK"].startswith("HOLD#")]
+            if "LastEvaluatedKey" not in r:
+                return out
+            kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+
     def list_expired_holds(self, now):
         return self._scan_all(FilterExpression=Attr("PK").begins_with("HOLD#") & Attr("state").eq("HELD")
                               & Attr("expires_at").lte(int(now)))
@@ -359,7 +371,8 @@ class Engine:
                                  hold_id=hold_id, expires_at=h["expires_at"])
 
             codes, attempts = self._transact(self._transition_items(h, to_state, spec, role, now,
-                                                                       via=(actor or {}).get("via", "api")))
+                                                                       via=(actor or {}).get("via", "api"),
+                                                                       reason=(actor or {}).get("reason")))
             if codes is None:
                 return {"result": "applied", "hold_id": hold_id, "from_state": cur, "state": to_state,
                         "version": h["version"] + 1, "attempts": attempts}
@@ -368,7 +381,7 @@ class Engine:
                 continue        # someone else moved it first: re-read and re-decide (noop / illegal)
         raise AlaavError("CONFLICT_RETRY_EXHAUSTED", "hold kept changing underneath us; safe to retry")
 
-    def _transition_items(self, h, to, spec, role, now, via="direct"):
+    def _transition_items(self, h, to, spec, role, now, via="direct", reason=None):
         n, sid, cid, hid = h["beds"], h["shelter_id"], h["case_id"], h["hold_id"]
         hold_upd = {"Update": {
             "Key": {"PK": f"HOLD#{hid}", "SK": "META"},
@@ -421,7 +434,7 @@ class Engine:
                 "ExpressionAttributeNames": {"#s": "status"}, "ExpressionAttributeValues": vals}})
         items.append(self._audit_item(cid, now, type="HOLD_TRANSITION", hold_id=hid, shelter_id=sid, beds=n,
                                       from_state=h["state"], to_state=to, actor_role=role, via=via,
-                                      hold_version=h["version"] + 1))
+                                      hold_version=h["version"] + 1, **({"reason": reason} if reason else {})))
         if escalated:
             items.append(self._audit_item(cid, now, seq=1, type="CASE_ESCALATED", from_state=None, to_state=None,
                                           actor_role="system", hold_id=hid,

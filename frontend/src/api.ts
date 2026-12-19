@@ -71,8 +71,10 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(method: string, path: string, body?: unknown, key?: string): Promise<T> {
-  const headers: Record<string, string> = { 'x-alaav-role': 'volunteer', 'x-alaav-pin': PIN }
+type Auth = { role: string; pin: string }
+
+async function call<T>(method: string, path: string, body?: unknown, key?: string, auth?: Auth): Promise<T> {
+  const headers: Record<string, string> = { 'x-alaav-role': auth?.role ?? 'volunteer', 'x-alaav-pin': auth?.pin ?? PIN }
   if (body !== undefined) headers['content-type'] = 'application/json'
   if (key) headers['idempotency-key'] = key
   let res: Response
@@ -100,3 +102,50 @@ export const submitText = (text: string, lat: number | null, lng: number | null,
 export const getCase = (id: string) => call<CaseDetail>('GET', `/cases/${encodeURIComponent(id)}`)
 
 export const getShelters = () => call<{ shelters: Shelter[] }>('GET', '/shelters')
+
+// ---- shelter role (demo PIN, checked server-side per shelter)
+export interface InboxHold {
+  hold_id: string
+  case_ref: string
+  state: 'HELD' | 'CONFIRMED'
+  beds: number
+  expires_at: number
+  expired: boolean
+  men: number
+  women: number
+  children: number
+  relationship: string | null
+  medical: boolean
+  distance_km: number | null
+}
+export interface Inbox {
+  shelter: {
+    shelter_id: string
+    name: string
+    category: string
+    capacity: number
+    available: number
+    held: number
+    occupied: number
+    out_of_service: number
+    last_updated: number
+    invariant_ok: boolean
+  }
+  holds: InboxHold[]
+  server_time: number
+}
+export const DECLINE_REASONS: { v: string; t: string }[] = [
+  { v: 'FULL', t: 'No space after all' },
+  { v: 'NO_STAFF', t: 'No staff available' },
+  { v: 'NOT_SUITABLE', t: 'Not suitable for this group' },
+  { v: 'OTHER', t: 'Other' },
+]
+export const getInbox = (sid: string, pin: string) =>
+  call<Inbox>('GET', `/shelters/${encodeURIComponent(sid)}/inbox`, undefined, undefined, { role: 'shelter', pin })
+export const acceptHold = (sid: string, pin: string, hold: string) =>
+  call<{ result: string }>('POST', `/shelters/${sid}/holds/${hold}/accept`, undefined, undefined, { role: 'shelter', pin })
+export const declineHold = (sid: string, pin: string, hold: string, reason: string) =>
+  call<{ result: string }>('POST', `/shelters/${sid}/holds/${hold}/decline`, reason ? { reason } : undefined, undefined, {
+    role: 'shelter',
+    pin,
+  })
