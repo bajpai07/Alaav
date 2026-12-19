@@ -4,6 +4,22 @@ Built for Winter Hacks 2026 (WeMakeDevs x AWS Builder Center). Build clock start
 
 > **DEMO DATA.** All 12 shelters are **SYNTHETIC** (invented names, approximate Delhi neighbourhood coordinates, not real shelters). Occupancy is **SIMULATED**. Role PINs are **demo-only and published in this repo; they are not production authentication.** This is not an emergency service: in danger, call 112.
 
+## Try it
+
+**Live demo (HTTP only; see limitations): http://alaav-dev-sitebucket-t7xm1vvutcxb.s3-website-ap-southeast-2.amazonaws.com/**
+
+> **Demo-only PINs, NOT production authentication.** They are published seed data (`data/shelters.json`): volunteer `2468`, control room `9753`, shelters `1101` to `1112` (Shelter 01 = `1101`, and so on). Everything on the site is synthetic or simulated.
+
+Three steps, about two minutes:
+
+1. **Volunteer** (the default page, best on a phone-sized window): set 2 women and 3 children, tap the map to drop a pin, press **Find a shelter**. You get a held shelter, a "why this shelter" explanation and a countdown. (GPS does not work on this HTTP site; use the map pin. Leave the Hindi/Hinglish box alone: the AI behind it is blocked, see below.)
+2. **Shelter** (`#/shelter`, or the "Shelter" switch at the top): pick the shelter named on the volunteer screen, enter its PIN, then **Accept** (or **Decline** to watch an automatic re-route). The volunteer screen updates within 5 s.
+3. **Control room** (`#/control`, PIN `9753`): see the case board, the audit timeline (who fired each step), the map, shelter capacity and the **Evidence** tab. A medical case (tick "Someone needs medical help" in step 1) lands in **Needs review**, where you can **Assign to shelter**.
+
+> **Warning: "Reset demo night" deletes ALL data.** It removes every case, hold and audit event in the shared demo table and puts every shelter back to its seed counters. It cannot be undone, and it wipes other visitors' cases too. Use it only before a fresh demo.
+
+Each hold is released automatically after about 90 seconds to about two minutes if the shelter does not answer.
+
 ## Problem
 
 On a cold night a volunteer finds people sleeping outside and has to phone around: which shelter takes women and children? Does it have beds right now? Did anyone confirm? If a shelter says no, who tries the next one? Calls get lost, two volunteers send people to the same last beds, and sensitive cases (a medical problem, children alone) get handled by whoever picks up.
@@ -95,7 +111,7 @@ Source files: `eval/results/test-run-latest.json`, `eval/results/test-rerun-ssl-
 - **Mutation checks** (guard removed -> a test fails): done for the reservation capacity/version guards, matcher rules, re-route cap, and the manual-assign guards (case-status condition, engine role check, capacity guard, API role list, note logging). Not a full mutation-testing run.
 - **Deployed smoke test (real API Gateway + Lambda + EventBridge Scheduler): 28/28 checks passed** on the last run. An earlier check ("expiry fired by the Scheduler, not the sweeper") was a race between two designed mechanisms and failed in 2 of 6 runs; it was split into a hard assertion (expired automatically exactly once and re-routed) and an informational note on which path fired.
 - **Scheduler timing is not exact.** Across smoke runs the Scheduler fired the 90 s hold expiry 2 to 32 s late (and twice the 1-minute sweeper got there first). So "90 s" in the UI means "about 90 s to about two minutes".
-- Screenshots of the UI against the deployed API: `docs/screenshots/`.
+- Screenshots (13, numbered, taken in a headless browser against the deployed API; 12 are of the final UI flow, plus one Evidence-tab capture of the current results): `docs/screenshots/`.
 
 ## Limitations (read before judging)
 
