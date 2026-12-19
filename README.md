@@ -1,132 +1,264 @@
-# ALAAV: cold-night shelter coordination
+# ALAAV
 
-Built for Winter Hacks 2026 (WeMakeDevs x AWS Builder Center). Build clock started 2026-12-17 08:00 IST in a brand-new repository.
+**Cold-night shelter dispatch agent. The LLM proposes, deterministic code decides.**
 
-> **DEMO DATA.** All 12 shelters are **SYNTHETIC** (invented names, approximate Delhi neighbourhood coordinates, not real shelters). Occupancy is **SIMULATED**. Role PINs are **demo-only and published in this repo; they are not production authentication.** This is not an emergency service: in danger, call 112.
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB) ![AWS SAM](https://img.shields.io/badge/AWS-SAM-FF9900) ![DynamoDB](https://img.shields.io/badge/Amazon-DynamoDB-4053D6) ![React + Vite](https://img.shields.io/badge/React-Vite-61DAFB) ![Winter Hacks 2026](https://img.shields.io/badge/Winter%20Hacks-2026-1F3A5F)
 
-## Try it
+> **Synthetic shelters, simulated occupancy.** All 12 shelters are invented and every bed count is simulated. This is not an emergency service: in danger, call 112.
 
-**Live demo (HTTP only; see limitations): http://alaav-dev-sitebucket-t7xm1vvutcxb.s3-website-ap-southeast-2.amazonaws.com/**
+On a cold winter night, a volunteer finds people sleeping outside and reports them on a phone. ALAAV picks an eligible shelter, holds the beds in one DynamoDB transaction, asks the shelter to accept or decline, and re-routes by itself if the answer is no or never comes. Sensitive cases go to a human. The clever part: the model never touches a bed. Plain code decides, and it is tested against a real table. It runs on Lambda, API Gateway, DynamoDB and EventBridge Scheduler in `ap-southeast-2`.
 
-> **Demo-only PINs, NOT production authentication.** They are published seed data (`data/shelters.json`): volunteer `2468`, control room `9753`, shelters `1101` to `1112` (Shelter 01 = `1101`, and so on). Everything on the site is synthetic or simulated.
+[![ALAAV: volunteer phone view and control-room board for the same case](docs/screenshots/hero.png)](docs/screenshots/hero.png)
 
-Three steps, about two minutes:
+## Live demo
 
-1. **Volunteer** (the default page, best on a phone-sized window): set 2 women and 3 children, tap the map to drop a pin, press **Find a shelter**. You get a held shelter, a "why this shelter" explanation and a countdown. (GPS does not work on this HTTP site; use the map pin. Leave the Hindi/Hinglish box alone: the AI behind it is blocked, see below.)
-2. **Shelter** (`#/shelter`, or the "Shelter" switch at the top): pick the shelter named on the volunteer screen, enter its PIN, then **Accept** (or **Decline** to watch an automatic re-route). The volunteer screen updates within 5 s.
-3. **Control room** (`#/control`, PIN `9753`): see the case board, the audit timeline (who fired each step), the map, shelter capacity and the **Evidence** tab. A medical case (tick "Someone needs medical help" in step 1) lands in **Needs review**, where you can **Assign to shelter**.
+**http://alaav-dev-sitebucket-t7xm1vvutcxb.s3-website-ap-southeast-2.amazonaws.com/** (HTTP only: the browser blocks GPS here, so tap the map to place the pin.)
 
-> **Warning: "Reset demo night" deletes ALL data.** It removes every case, hold and audit event in the shared demo table and puts every shelter back to its seed counters. It cannot be undone, and it wipes other visitors' cases too. Use it only before a fresh demo.
+> **DEMO ONLY, NOT PRODUCTION AUTH.** These PINs are published seed data in `data/shelters.json`: volunteer `2468`, control room `9753`, shelters `1101` to `1112` (Shelter 01 = `1101`, and so on).
 
-Each hold is released automatically after about 90 seconds to about two minutes if the shelter does not answer.
+**Try it in 60 seconds**
 
-## Problem
+1. **Volunteer** (default page): set 2 women and 3 children, tap the map, press **Find a shelter**. You get a held shelter, the reason for it, and a countdown.
+2. **Shelter** (`#/shelter`): choose the shelter named on that screen, enter its PIN, press **Accept**, or **Decline** to watch the automatic re-route.
+3. **Control room** (`#/control`, PIN `9753`): case board, map, audit timeline, shelter capacity, test evidence. Tick "medical" in step 1 to get a case in **Needs review** and assign it by hand.
 
-On a cold night a volunteer finds people sleeping outside and has to phone around: which shelter takes women and children? Does it have beds right now? Did anyone confirm? If a shelter says no, who tries the next one? Calls get lost, two volunteers send people to the same last beds, and sensitive cases (a medical problem, children alone) get handled by whoever picks up.
+> **Warning: "Reset demo night" wipes ALL data.** It deletes every case, hold and audit event in the shared demo table, for every visitor, and cannot be undone.
 
-## What it does
+## The problem
 
-1. A **volunteer** reports a group (men / women / children, family or not, medical concern, a map pin) on a phone-sized page.
-2. **Deterministic code** (no AI) finds eligible shelters, ranks them (fresh occupancy, straight-line distance, free beds) and explains why.
-3. The top shelter is **held** with an atomic DynamoDB transaction (no double booking, no negative capacity). The shelter sees the request and **accepts or declines**.
-4. If it **declines or the hold expires**, the beds return in the same transaction and the case is re-routed automatically (max 3 re-routes, enforced inside the transaction), then handed to a human.
-5. **Sensitive cases** (medical concern, children alone, group over 6, unconfirmed mixed group, low confidence, no location) are **never auto-assigned**. A control-room reviewer sees every shelter with the matcher's reasons and can assign one by hand, through the same capacity-checked transaction.
-6. The **control room** shows a case board, a map, an audit timeline (who fired each step), shelter capacity and the test evidence.
+On a cold night a volunteer finds a family on the pavement and starts phoning shelters. Does this one take women and children? Does it have beds right now? Did anyone confirm? Calls get lost, two volunteers send people to the same last beds, and a case with a medical problem is handled by whoever picks up. Every minute spent phoning is a minute outside in the cold.
 
-**Core principle: the LLM proposes, deterministic code decides.** The model, if enabled, may only turn a Hindi/Hinglish sentence into counts. It never picks a shelter, never touches inventory, never authorises anything.
+## The one idea: the LLM proposes, code decides
 
-### Honest status of the AI part
+| The LLM may | Deterministic code does |
+|---|---|
+| Turn a Hindi or Hinglish sentence into counts and a confidence score (optional, **not live**: see status below) | Eligibility, ranking, and the explanation shown to people |
+| Nothing else | Reserve beds: capacity checks, idempotency, versions, re-route cap |
+| | Accept, decline, expiry, escalation, every audit event |
 
-The Bedrock extraction path (Nova 2 Lite, strict schema, one retry, fail-safe to human review, prompt-injection defences) is **built and unit/integration tested against fakes. It is blocked by AWS account verification and has NOT been evaluated against a real model.** There are no accuracy numbers because none were measured. The typed form is the primary, fully working input. A 50-sample synthetic Hindi/Hinglish evaluation set exists (`eval/hinglish_samples.json`, labels checked by tests) but has never been scored by a model.
+A bed is a life-safety question. A model can be wrong, or be talked into things by the text it reads, so it has no tool, no field and no code path that can assign a shelter or change inventory. Even an obedient model cannot cause an assignment (`test_obedient_model_through_the_whole_pipeline_cannot_cause_an_assignment`).
+
+## How a case flows
+
+```mermaid
+sequenceDiagram
+    actor V as Volunteer
+    actor H as Shelter staff
+    participant API as API Gateway +<br/>Lambda alaav-api
+    participant S as EventBridge<br/>Scheduler
+    participant X as Lambda<br/>alaav-expiry
+    participant C as Core: matcher +<br/>reservation engine
+    participant D as DynamoDB
+
+    V->>API: POST /cases (typed form or Hinglish text)
+    Note over API: Text mode asks Bedrock for structure.<br/>Built, not live: on failure the case goes to NEEDS_REVIEW.
+    API->>C: group + shelters
+    C->>C: match: eligibility, rank, top 2
+    C->>D: ONE transaction: beds held, IDEM + HOLD put,<br/>case to IN_PROGRESS, audit
+    D-->>C: committed
+    C-->>API: hold (same key replays the same hold)
+    API->>S: one-time schedule: hold id + version
+    API-->>V: held at shelter #1, with explanation
+
+    H->>API: GET inbox (PIN)
+    API->>C: inbox
+    C->>D: query GSI2
+    API-->>H: pending hold with countdown
+
+    alt shelter accepts
+        H->>API: POST accept
+        API->>C: accept
+        C->>D: ONE transaction: HELD to CONFIRMED,<br/>held to occupied, audit
+        API-->>V: confirmed
+    else shelter declines
+        H->>API: POST decline (reason)
+        API->>C: decline
+        C->>D: ONE transaction: HELD to DECLINED,<br/>beds back, reroutes + 1, audit
+        C->>D: re-plan: new hold at the next shelter
+        Note over C,D: After 3 failed re-routes the same transaction<br/>sets the case to NEEDS_REVIEW instead.
+    else nobody answers (hold lasts about 90 s)
+        S->>X: expiry event: hold id + version
+        X->>C: expire
+        C->>D: ONE transaction, only if still HELD<br/>at that version: EXPIRED, beds back
+        Note over C,D: A late or duplicate event finds CONFIRMED<br/>or a newer version and does nothing.
+        C->>D: re-plan, as for a decline
+        Note over S,X: A 1-minute sweeper rule runs the same expiry<br/>if a schedule is missed.
+    end
+```
+
+The case and hold state machines, drawn from `backend/src/alaav/states.py`:
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "CASE" as Case {
+        [*] --> NEW
+        NEW --> IN_PROGRESS: reserve (active hold)
+        NEW --> NEEDS_REVIEW: sensitive, low confidence, no shelter
+        MATCHED --> IN_PROGRESS: reserve at next shelter
+        MATCHED --> NEEDS_REVIEW: no shelter left to try
+        IN_PROGRESS --> MATCHED: hold declined or expired
+        IN_PROGRESS --> NEEDS_REVIEW: re-route cap: 4th failed hold
+        NEEDS_REVIEW --> IN_PROGRESS: control assigns a shelter, one txn
+        IN_PROGRESS --> RESOLVED: ARRIVED, engine only
+    }
+    state "HOLD" as Hold {
+        [*] --> HELD
+        HELD --> CONFIRMED: shelter accept
+        HELD --> DECLINED: shelter decline
+        HELD --> EXPIRED: scheduler or sweeper
+        HELD --> CANCELLED: operator (engine only)
+        CONFIRMED --> ARRIVED: shelter (engine only)
+        CONFIRMED --> RELEASED: no-show (engine only)
+        CONFIRMED --> CANCELLED: operator (engine only)
+    }
+```
+
+Rendered fallbacks: [sequence.png](docs/architecture/sequence.png), [states.png](docs/architecture/states.png). Sources: [sequence.mmd](docs/architecture/sequence.mmd), [states.mmd](docs/architecture/states.mmd). ARRIVED, RELEASED and CANCELLED exist in the engine and its tests but have no API route yet.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  subgraph Browser
-    V[Volunteer page] --- S[Shelter page] --- C[Control room]
-  end
-  Browser -->|HTTP| W[(S3 static website)]
-  Browser -->|HTTPS + role/PIN headers| G[API Gateway HTTP API]
-  G --> L["Lambda: api (Python 3.12, arm64)"]
-  L -->|TransactWriteItems| D[(DynamoDB single table)]
-  L -->|one-time schedule per hold| E[EventBridge Scheduler]
-  E -->|expiry event: hold_id + expected_version| X[Lambda: expiry]
-  R[EventBridge rate 1 min] --> X
-  X -->|conditional update| D
-  L -.->|optional text extraction, BLOCKED| B[Amazon Bedrock]
-```
+![ALAAV architecture: clients, API Gateway, Lambda, the deterministic core, DynamoDB, EventBridge Scheduler, and Bedrock drawn dashed](docs/architecture/architecture.png)
 
-- **Reservation engine** (`backend/src/alaav/engine.py`): hold = one `TransactWriteItems` (shelter counter with `available >= n` and category guard, idempotency item, hold item, case condition incl. the re-route cap, audit event). Release on decline/expiry returns beds in the same transaction as the state change. An expiry event carries `hold_id` + `expected_version`, so a late event can never release a confirmed hold.
-- **Capacity invariant** per shelter: `available + held + occupied + out_of_service = capacity` (checked in tests and shown in the UI).
-- **Expiry**: per-hold EventBridge Scheduler schedule, plus a 1-minute sweeper as a backstop.
-- **Privacy**: no names or photos; GPS stored to ~110 m; free text never logged (allow-list logger); all case/hold/audit items get a 24 h TTL.
+1. A volunteer sends a report through API Gateway.
+2. Lambda may ask Bedrock for structure (dashed: built, blocked by the account hold).
+3. The matcher ranks shelters. It is a pure function with no model, clock or I/O.
+4. The reservation engine holds the beds in one transaction and creates a one-time expiry schedule.
+5. The shelter reads its inbox.
+6. The shelter accepts or declines, or the Scheduler fires the expiry event.
+7. The case is re-planned, or escalated to a human.
+
+The deterministic core is Python modules inside both Lambdas, not a separate service. Also: [single-table key design](docs/architecture/data-model.svg), [vector version of this diagram](docs/architecture/architecture.svg).
+
+## Engineering decisions that matter
+
+| Decision | Why | Proof |
+|---|---|---|
+| One `TransactWriteItems` per hold; invariant `available + held + occupied + out_of_service = capacity` | No double booking, no negative capacity under concurrency | `test_20_concurrent_holds_vs_5_beds` (real table: 5 succeed, 15 rejected) |
+| Idempotency key item in the same transaction | A client retry cannot create a second hold | `test_same_idempotency_key_x10_concurrent` |
+| Hold version plus an expiry event carrying `expected_version` | A late expiry event can never release a confirmed hold | `test_stale_expiry_cannot_release_confirmed_hold`, `test_db_level_guard_blocks_stale_expiry_even_if_app_checks_were_bypassed` |
+| Re-route cap of 3, enforced inside the transaction | An automatic loop ends in a human, even if application code is wrong | `test_fourth_decline_escalates_case_inside_the_same_transaction` |
+| One-time Scheduler schedule per hold, plus a 1-minute sweeper | Expiry is on time when the Scheduler works and still happens when it does not | `test_sweeper_expires_holds_whose_schedule_never_fired`; deployed smoke test |
+| Pure matcher with property tests | Same input, same ranking, no hidden state | `tests/unit/test_matcher_properties.py` (Hypothesis) |
+| Per-shelter PIN checked server-side; 5 wrong PINs lock 60 s | One shelter cannot act for another | `test_shelter_pin_is_checked_server_side_per_shelter`, `test_repeated_wrong_pins_lock_out_then_recover` |
+| Raw report text is never stored or logged | Privacy: only counts and a coarse location are kept | `test_raw_text_is_never_stored_anywhere_in_the_table`, `test_raw_text_is_never_logged` |
+| CORS allow-list (localhost dev and the site bucket only) | Other websites cannot call the API from a browser | No automated test. Checked by hand on 2026-12-19: an `OPTIONS` request from an unlisted origin gets no `access-control-allow-origin` header (`template.yaml`, `HttpApi`) |
+| API throttling: default 10 burst / 5 per second; reset-night 2 / 1 | Cheap protection for a public demo | No automated test. Read back from the deployed stage with `aws apigatewayv2 get-stage` on 2026-12-19 |
+
+Manual review by a human reuses the same transaction. [failure-modes.md](docs/failure-modes.md) lists more rows, each with a named test.
+
+## When things go wrong
+
+| What happens | What the system does | Proof |
+|---|---|---|
+| Shelter declines | Beds return in the same transaction; the case moves to the next shelter, skipping the decliner | `test_decline_returns_beds_and_reroutes_to_next_shelter_excluding_the_decliner` |
+| Shelter never answers | The hold expires (about 90 s to two minutes), beds return, the case re-routes | `test_expiry_event_expires_hold_and_reroutes`; deployed smoke test |
+| Two volunteers race for the last beds | Exactly one hold wins; the others are refused with `INSUFFICIENT_CAPACITY` | `test_20_concurrent_holds_vs_5_beds` |
+| Occupancy data is stale | The matcher ranks it lower, and the transaction re-checks capacity anyway | `test_stale_capacity_view_falls_through_to_the_next_candidate` |
+| Sensitive case (medical, children alone, group over 6, low confidence) | Never auto-assigned; a control-room reviewer picks a shelter | `test_sensitive_cases_escalate_and_never_get_a_hold` |
+| LLM unavailable | The case goes to human review and the UI says "AI is unavailable" | `test_failsafe_routes_to_human_review` (fake model); observed on the deployed site |
 
 ## AWS services actually used
 
-| Service | Use |
-|---|---|
-| AWS Lambda | API function and expiry/sweeper function (Python 3.12, arm64) |
-| Amazon API Gateway (HTTP API) | REST API, explicit CORS origins, throttling (default 10 burst / 5 rps; reset-night 2 / 1) |
-| Amazon DynamoDB | single table, transactions, two GSIs (case board, shelter inbox), TTL for 24 h privacy cleanup. A separate `alaav-test` table is used only by tests |
-| Amazon EventBridge Scheduler / Events | one-time schedule per hold; 1-minute sweeper rule |
-| Amazon S3 | static website hosting of the UI (see limitations) |
-| AWS CloudFormation / SAM | all infrastructure in `template.yaml` |
-| AWS IAM, CloudWatch Logs | least-privilege roles per function, structured JSON logs (7-day retention) |
+| Service | Role | In `template.yaml` |
+|---|---|---|
+| Lambda (Python 3.12, arm64) | API function; expiry and sweeper function | `ApiFunction`, `ExpiryFunction` |
+| API Gateway HTTP API | Routes, CORS allow-list, throttling | `HttpApi` |
+| DynamoDB | Single table, transactions, two GSIs, 24 h TTL | `AlaavTable` (and `AlaavTestTable`, used only by tests) |
+| EventBridge Scheduler | One-time expiry schedule per hold (created at runtime by `backend/src/alaav/expiry.py`) | `SchedulerRole` |
+| EventBridge rule | 1-minute sweeper | `ExpiryFunction`, event `Sweep` |
+| S3 | Static website hosting for the UI | `SiteBucket`, `SiteBucketPolicy` |
+| CloudFormation / SAM, IAM, CloudWatch Logs | One stack, one role per function, 7-day logs | the whole file, `ApiLogGroup`, `ExpiryLogGroup` |
 
-**Not in use:** Bedrock (permissions are in the template; calls are blocked by the account hold), CloudFront (creation was refused: "Your account must be verified before you can add new CloudFront resources"), Transcribe, Strands Agents, SES, Amazon Location. See limitations.
+**Not used:** Bedrock (the IAM permissions are in the template; calls are blocked by the account hold), CloudFront (creation was refused by the same hold), Transcribe, Strands Agents, SES, Amazon Location.
 
-## Run it
+## Screenshots
 
-Needs Python 3.12, Node (22 was used), AWS CLI + SAM CLI, an AWS profile `alaav`, region `ap-southeast-2`. Native Windows / PowerShell was the dev environment; no Docker.
+<table>
+<tr>
+<td align="center"><img src="docs/screenshots/01-volunteer-hold-mobile.png" width="260" alt="Volunteer phone view: beds held at a synthetic shelter, with the reason and a countdown"><br><sub>1. Beds held, with the reason and a countdown.</sub></td>
+<td align="center"><img src="docs/screenshots/02-shelter-inbox-mobile.png" width="260" alt="Shelter inbox: a pending request with Accept and Decline buttons and a countdown"><br><sub>2. The shelter's inbox: Accept or Decline before the timer ends.</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/04-shelter-decline-reason-mobile.png" width="260" alt="Shelter decline dialog with a reason dropdown, and the volunteer timeline showing the re-route"><br><sub>3. Declining with a reason releases the beds and re-routes.</sub></td>
+<td align="center"><img src="docs/screenshots/05-volunteer-confirmed-mobile.png" width="260" alt="Volunteer phone view: green screen, the shelter is expecting them"><br><sub>4. The volunteer sees the confirmed shelter.</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/08-control-board-after-reroute.png" width="420" alt="Control room case board with five cases across status columns"><br><sub>5. Control-room board: confirmed, re-routed, and two needs-review cases.</sub></td>
+<td align="center"><img src="docs/screenshots/09-control-reviewer-assign.png" width="420" alt="Control room reviewer panel assigning a needs-review case to a special-needs shelter"><br><sub>6. A reviewer assigns a sensitive case by hand.</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/11-control-map.png" width="420" alt="Control room map of synthetic shelters with a dashed line from a case to its held shelter"><br><sub>7. Map and audit timeline (OpenStreetMap tiles).</sub></td>
+<td align="center"><img src="docs/screenshots/13-control-evidence.png" width="420" alt="Evidence tab showing the real test run results, including the seven errors"><br><sub>8. The Evidence tab shows real results, including the failures.</sub></td>
+</tr>
+</table>
+
+Every page carries the "occupancy is simulated" banner, and the shelters shown are synthetic. All screenshots: [docs/screenshots](docs/screenshots/), including the [audit timeline of a hold that expired through EventBridge Scheduler](docs/screenshots/10-control-audit-timeline.png).
+
+## Test evidence
+
+Source: [`eval/results/`](eval/results/). Real DynamoDB table `alaav-test`, run on 2026-12-19.
+
+- **289 passed, plus 7 errors.** The 7 were fixture-setup `SSL: CERTIFICATE_VERIFY_FAILED` errors against DynamoDB on the dev machine, not logic failures. Certificate verification was never disabled.
+- **Those 7, plus 8 sibling tests, were rerun alone: 15 passed, 0 not passed.** So all 296 tests have passed, but there is no single fully clean run.
+- **3 real-Bedrock tests (`test_bedrock_real.py`) were excluded**, because Bedrock is blocked.
+- **Deployed smoke test: 28 of 28 checks passed** against the live API, Lambda and EventBridge Scheduler ([`smoke-latest.json`](eval/results/smoke-latest.json)).
+- Scheduler-fired expiries ran 2 to 32 s late across smoke runs (twice the sweeper got there first), so the UI says "about 90 seconds to about two minutes".
+- Mutation checks removed individual guards (capacity, version, re-route cap, manual-assign guards) and a test failed each time. This was not a full mutation-testing run.
+
+Reproduce (setup is in the next section):
+
+```powershell
+.\.venv\Scripts\python -m pytest tests\unit                                          # fast, no AWS
+.\.venv\Scripts\python -m pytest --ignore=tests\integration\test_bedrock_real.py     # long, real alaav-test table
+.\.venv\Scripts\python scripts\smoke_test.py                                         # deployed API, about 4 minutes
+```
+
+## Run it locally
+
+Needs Python 3.12, Node 22, AWS CLI, SAM CLI, an AWS profile `alaav` and region `ap-southeast-2`. Developed on native Windows and PowerShell, no Docker.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\pip install -r backend\requirements-dev.txt -r backend\requirements.txt
-sam build; sam deploy                        # creates the stack: tables, API, Lambdas, scheduler role, S3 site bucket
-.\.venv\Scripts\python scripts\seed_shelters.py   # synthetic shelters + demo roles into alaav-dev
-cd frontend; npm install; npm run dev        # http://localhost:5173 (the CORS-allowed dev origin)
+sam build; sam deploy                              # tables, API, Lambdas, scheduler role, S3 site bucket
+.\.venv\Scripts\python scripts\seed_shelters.py    # synthetic shelters and demo roles into alaav-dev
+cd frontend; npm install; npm run dev              # http://localhost:5173 (a CORS-allowed origin)
 ```
 
-Build the UI for the bucket with `npm run build` and `aws s3 sync frontend\dist s3://<SiteBucketName> --delete` (the bucket name is a stack output). **Run `POST /admin/reset-night` (Control room > "Reset demo night") before every demo** so shelter occupancy timestamps are fresh.
+Integration and concurrency tests use **only** the `alaav-test` table: the fixture refuses any table name that does not end in `-test`, purges leftovers first and asserts the table is empty afterwards. To publish the UI, run `npm run build` and upload `frontend/dist` to the bucket named in the stack output `SiteBucketName`. Run "Reset demo night" before a demo so occupancy timestamps are fresh.
 
-Demo PINs (published seed data, `data/shelters.json`): volunteer `2468`, control `9753`, shelters `1101`..`1112`.
+## Repo map
 
-Tests (they use the real `alaav-test` DynamoDB table, never `alaav-dev`):
-
-```powershell
-.\.venv\Scripts\python -m pytest tests\unit                      # fast, no AWS
-.\.venv\Scripts\python -m pytest                                 # everything (long: ~1h50m on the last run)
-.\.venv\Scripts\python scripts\smoke_test.py                     # against the DEPLOYED API, ~4 min
+```
+backend/src/alaav/   engine, matcher, flow, states, auth, extraction (pure Python, no web code)
+backend/handlers/    Lambda entry points: api.py, expiry.py
+frontend/src/        React app: volunteer, shelter, control room, evidence tab
+data/shelters.json   12 synthetic shelters and the demo PINs
+eval/                results JSON from real runs; 50 synthetic Hinglish samples (never scored)
+scripts/             seed, deployed smoke test, extraction eval runner
+tests/               unit, integration and concurrency tests
+docs/                failure-modes, writeup, demo script, architecture, screenshots
+template.yaml        the whole AWS stack (SAM)
+CLAUDE.md            the engineering rules this repo was built under
 ```
 
-## Test evidence (exact, honest)
+## Limitations and honest status
 
-Source files: `eval/results/test-run-latest.json`, `eval/results/test-rerun-ssl-flake.json`, `eval/results/smoke-latest.json`.
+- **Real:** the reservation engine, matcher, accept/decline/expiry/re-route, manual review, three role-based UIs, and the deployed stack.
+- **Simulated or synthetic:** shelters, occupancy, and distances (straight-line, not routes).
+- **Blocked:** AI extraction (Phase 5). It is built, with a strict schema, one retry and a fail-safe to human review. It is **blocked by an AWS account verification hold and not evaluated. There are no accuracy numbers.** The Hinglish text box therefore fails safe to human review. The typed form is the real input.
+- **Not built:** Hindi voice (Transcribe), Strands orchestration, SES or SMS, automated frontend tests, a real-phone test.
+- **Hosting is HTTP-only** S3 website hosting, because CloudFront was refused by the same hold. The demo volunteer PIN is inside the JS bundle (it is also in this repo).
+- **Auth is a demo.** A 4-digit PIN can be brute-forced offline. This is not production authentication, and the project is not production ready.
+- **Next:** score the extraction against the 50-sample set once Bedrock is available, add voice, move to HTTPS.
 
-- **Full backend run (2026-12-19, real DynamoDB `alaav-test`): 289 passed, 7 errors, 0 items left in the table afterwards.** The 7 errors were all `SSL: CERTIFICATE_VERIFY_FAILED` against DynamoDB during fixture setup of consecutive tests (a network/TLS problem on the dev machine, not a logic failure). **The 7 were rerun alone and all 7 passed** (15 passed in that rerun, including 8 neighbours). So all 296 tests have passed, but **there is no single fully clean run**. We did not disable certificate verification.
-- `test_bedrock_real.py` (3 tests) was excluded from that run because Bedrock is blocked; it would fail.
-- Unit tests: 171 passed in the last unit-only run (before the P1 additions; the full run above includes everything).
-- **Concurrency:** 20 simultaneous reserve attempts for 5 beds: exactly **5 succeeded, 15 rejected** (`INSUFFICIENT_CAPACITY`), available never below 0. Same-key request x10 (sequential and concurrent): **one** hold. Late expiry event vs a confirmed hold: no-op (`STALE_VERSION`), hold stays CONFIRMED. Accept vs expiry race, 12 rounds: 12 confirmed, 0 expired.
-- **Mutation checks** (guard removed -> a test fails): done for the reservation capacity/version guards, matcher rules, re-route cap, and the manual-assign guards (case-status condition, engine role check, capacity guard, API role list, note logging). Not a full mutation-testing run.
-- **Deployed smoke test (real API Gateway + Lambda + EventBridge Scheduler): 28/28 checks passed** on the last run. An earlier check ("expiry fired by the Scheduler, not the sweeper") was a race between two designed mechanisms and failed in 2 of 6 runs; it was split into a hard assertion (expired automatically exactly once and re-routed) and an informational note on which path fired.
-- **Scheduler timing is not exact.** Across smoke runs the Scheduler fired the 90 s hold expiry 2 to 32 s late (and twice the 1-minute sweeper got there first). So "90 s" in the UI means "about 90 s to about two minutes".
-- Screenshots (13, numbered, taken in a headless browser against the deployed API; 12 are of the final UI flow, plus one Evidence-tab capture of the current results): `docs/screenshots/`.
-
-## Limitations (read before judging)
-
-- Occupancy is simulated and shelters are synthetic. Distances are straight-line, not routes or ETAs.
-- **No Hindi voice** (Transcribe not built), **no Strands agent**, no SES/SMS/WhatsApp. The typed form is the real input. The Hinglish text box exists but depends on Bedrock, which is blocked for this account, so it currently fails safe to human review and says "AI is unavailable".
-- **Hosting is HTTP-only S3 website hosting** (public-read bucket holding only the built UI) because CloudFront is blocked by the same account-verification hold. Consequence: the browser blocks "Use my GPS" on that origin; use the map pin. The demo volunteer PIN is inside the JS bundle (it is also in this repo).
-- Auth is demo role/PIN only (SHA-256 hashed per subject, 5 wrong PINs lock 60 s). A 4-digit PIN is brute-forceable offline. Not production authentication.
-- DynamoDB GSI reads (case board, shelter inbox) are eventually consistent; every action is still validated inside a transaction.
-- No automated frontend tests. Only tested in Edge (headless) at phone, tablet and desktop sizes; no real-phone test.
-- The 7-day CloudWatch retention and 24 h data TTL are privacy choices, not a compliance claim. Not production ready.
+Details: [failure-modes.md](docs/failure-modes.md), [writeup.md](docs/writeup.md), [demo-script.md](docs/demo-script.md).
 
 ## AI tools disclosure
 
-This repository was written with **Claude Code** (Anthropic; model Claude Sonnet 5.5 in the later phases) working under the engineering rules in `CLAUDE.md`. The human author set the requirements, made the product/architecture decisions, supplied the AWS account, and approved every deploy. Claude wrote code, tests and docs, and ran the tests shown above. No code was copied from other projects; the repository is new.
+Written with **Claude Code** (Anthropic; Claude Sonnet 5.5 in the later phases) under the rules in `CLAUDE.md`. The human author set the requirements, made the product and architecture decisions, supplied the AWS account and approved every deploy. Claude wrote code, tests and docs, and ran the tests reported above. The repository is new; no code was copied from other projects.
 
 ## Credits and licences
 
-Python: boto3 (Apache-2.0), pydantic (MIT), pytest (MIT), **Hypothesis (MPL-2.0)**. Frontend: React (MIT), Vite (MIT), Tailwind CSS (MIT), **MapLibre GL JS (BSD-3-Clause)**, TypeScript (Apache-2.0). Map tiles and data: **(c) OpenStreetMap contributors** (ODbL), served by the public OSM tile server for this demo only. Infrastructure: AWS SAM / CloudFormation.
+Python: boto3 (Apache-2.0), pydantic (MIT), pytest (MIT), **Hypothesis (MPL-2.0)**. Frontend: React (MIT), Vite (MIT), Tailwind CSS (MIT), **MapLibre GL JS (BSD-3-Clause)**, TypeScript (Apache-2.0). Map tiles and data: **© OpenStreetMap contributors** (ODbL), from the public OSM tile server, for this demo only. Badges: shields.io static badges.
