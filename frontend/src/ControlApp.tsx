@@ -83,7 +83,7 @@ function CaseCard({ c, now, onOpen, selected }: { c: BoardCase; now: number; onO
       {c.shelter_name && <div className="mt-1 text-xs text-slate-300">{c.shelter_name.replace('SYNTHETIC ', '')}</div>}
       <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
         {c.hold_state && <span className="rounded-full bg-amber/15 px-2 py-0.5 text-amber">{c.hold_state}{left !== null ? ` · ${left > 0 ? Math.ceil(left) + ' s' : 'overdue'}` : ''}</span>}
-        <span className={`rounded-full px-2 py-0.5 ${c.reroutes ? 'bg-bad/15 text-bad' : 'bg-line text-mute'}`}>re-routes {c.reroutes}/3</span>
+        <span className={`rounded-full px-2 py-0.5 ${c.reroutes ? 'bg-bad/15 text-bad' : 'bg-line text-mute'}`}>re-routes {Math.min(c.reroutes, 3)}/3{c.reroutes > 3 ? ' · cap reached' : ''}</span>
         {c.medical && <span className="rounded-full bg-bad/15 px-2 py-0.5 text-bad">medical</span>}
       </div>
       {c.status === 'NEEDS_REVIEW' && <div className="mt-2 rounded-lg bg-amber px-2 py-1 text-center text-xs font-bold text-ink">Assign to shelter →</div>}
@@ -203,7 +203,7 @@ function Detail({ pin, id, names, onClose }: { pin: string; id: string; names: R
         <div className="mt-4 space-y-5 text-sm">
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-lg bg-panel-2 p-2"><div className="text-mute">Group</div>{people(d.case.input as { men: number; women: number; children: number })}</div>
-            <div className="rounded-lg bg-panel-2 p-2"><div className="text-mute">Re-routes</div>{d.case.reroutes} of 3 · tried {d.case.tried_shelters.length ? d.case.tried_shelters.join(', ') : 'none'}</div>
+            <div className="rounded-lg bg-panel-2 p-2"><div className="text-mute">Re-routes</div>{Math.min(d.case.reroutes, 3)} of 3{d.case.reroutes > 3 || d.plan?.review_reasons?.some((r) => r.code === 'REROUTE_CAP_EXCEEDED') ? ' · cap reached' : ''} · tried {d.case.tried_shelters.length ? d.case.tried_shelters.join(', ') : 'none'}</div>
             {d.hold && <div className="col-span-2 rounded-lg bg-panel-2 p-2"><div className="text-mute">Active hold</div>{name(d.hold.shelter_id)} · {d.hold.beds} beds · {d.hold.state}</div>}
           </div>
           {d.case.status === 'NEEDS_REVIEW' && <AssignPanel pin={pin} id={id} onDone={() => { setNotice('Assigned. A hold was created and the shelter was asked to confirm.'); setTick((n) => n + 1) }} />}

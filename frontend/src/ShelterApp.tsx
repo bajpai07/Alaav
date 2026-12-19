@@ -186,7 +186,7 @@ function HoldCard({ h, left, onAccept, onDecline, busy }: {
             className="rounded-xl bg-ok py-3 font-bold text-ink active:scale-95 disabled:opacity-50">Accept</button>
         </div>
       )}
-      {mode === 'accept' && !expired && (
+      {mode === 'accept' && h.state === 'HELD' && !expired && (
         <div className="mt-4 space-y-3 rounded-xl bg-panel-2 p-3">
           <p className="text-sm">Confirm {h.beds} bed{h.beds === 1 ? '' : 's'} for {group(h)}?</p>
           <div className="grid grid-cols-2 gap-3">
@@ -197,7 +197,7 @@ function HoldCard({ h, left, onAccept, onDecline, busy }: {
           </div>
         </div>
       )}
-      {mode === 'decline' && !expired && (
+      {mode === 'decline' && h.state === 'HELD' && !expired && (
         <div className="mt-4 space-y-3 rounded-xl bg-panel-2 p-3">
           <label className="block text-sm">
             Reason (optional)

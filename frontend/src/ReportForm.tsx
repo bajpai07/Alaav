@@ -15,7 +15,7 @@ function Stepper({ label, hint, value, onChange }: { label: string; hint: string
           aria-label={`fewer ${label}`}
           disabled={value <= 0}
           onClick={() => onChange(value - 1)}
-          className="h-11 w-11 rounded-full border border-line bg-panel-2 text-2xl leading-none disabled:opacity-30 active:scale-95"
+          className="h-11 w-11 touch-manipulation rounded-full border border-line bg-panel-2 text-2xl leading-none disabled:opacity-30 active:scale-95"
         >
           −
         </button>
@@ -25,7 +25,7 @@ function Stepper({ label, hint, value, onChange }: { label: string; hint: string
           aria-label={`more ${label}`}
           disabled={value >= 20}
           onClick={() => onChange(value + 1)}
-          className="h-11 w-11 rounded-full border border-amber bg-amber text-2xl leading-none text-ink disabled:opacity-30 active:scale-95"
+          className="h-11 w-11 touch-manipulation rounded-full border border-amber bg-amber text-2xl leading-none text-ink disabled:opacity-30 active:scale-95"
         >
           +
         </button>
@@ -182,8 +182,8 @@ export default function ReportForm({ onCreated }: { onCreated: (id: string) => v
           className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
         >
           <span>
-            <span className="block font-semibold">Describe in Hindi / Hinglish</span>
-            <span className="text-xs text-mute">Optional. Uses AI to read your message; the form is more reliable.</span>
+            <span className="block font-semibold">Describe in Hindi / Hinglish (optional)</span>
+            <span className="text-xs text-mute">AI reading is currently unavailable, so this goes to a human reviewer. The form is the reliable way.</span>
           </span>
           <span className="shrink-0 font-semibold text-amber">{useText ? 'Use form' : 'Try'}</span>
         </button>

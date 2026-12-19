@@ -149,7 +149,7 @@ export default function CaseStatus({ caseId, onNew }: { caseId: string; onNew: (
             </li>
           ))}
         </ol>
-        {d.case.reroutes > 0 && <p className="mt-3 text-xs text-mute">Re-routed {d.case.reroutes} time{d.case.reroutes > 1 ? 's' : ''} (max 3, then a human takes over).</p>}
+        {d.case.reroutes > 0 && <p className="mt-3 text-xs text-mute">Re-routed {Math.min(d.case.reroutes, 3)} time{Math.min(d.case.reroutes, 3) > 1 ? 's' : ''} (max 3, then a human takes over{d.case.reroutes > 3 ? '; cap reached' : ''}).</p>}
       </section>
 
       {err && <p className="text-xs text-mute">Connection problem, retrying… ({err})</p>}
