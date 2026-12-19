@@ -458,11 +458,12 @@ function Dashboard({ pin, onOut }: { pin: string; onOut: () => void }) {
       )}
 
       {tab === 'board' && cases !== null && (
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label="Summary">
+        <div className="flex flex-wrap gap-2" aria-label="Summary">
           {kpis.map((x) => (
-            <div key={x.k} className="card flex items-center gap-3 px-3.5 py-2.5">
-              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-panel-2 ${x.tone}`}><Icon name={x.icon} className="h-[18px] w-[18px]" /></span>
-              <div className="leading-tight"><div className={`num text-2xl font-extrabold ${x.v ? x.tone : 'text-mute'}`}>{x.v}</div><div className="text-xs text-mute">{x.k}</div></div>
+            <div key={x.k} className="card flex items-center gap-2.5 rounded-xl py-1.5 pl-2.5 pr-4">
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-panel-2 ${x.tone}`}><Icon name={x.icon} className="h-4 w-4" /></span>
+              <span className={`num text-xl font-extrabold leading-none ${x.v ? x.tone : 'text-mute'}`}>{x.v}</span>
+              <span className="text-sm text-mute">{x.k}</span>
             </div>
           ))}
         </div>

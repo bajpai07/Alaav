@@ -47,7 +47,8 @@ select, input, textarea { color: var(--color-text); font: inherit; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px;
   font-weight: 650; border: 1px solid transparent; cursor: pointer; touch-action: manipulation; transition: transform .08s, background .15s, border-color .15s; }
 .btn:active:not(:disabled) { transform: scale(.98); }
-.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-primary:disabled, .btn-ok:disabled, .btn-danger:disabled { opacity: 1; background: #26324d; color: #8a97b0; border-color: #33415f; box-shadow: none; }
 .btn-primary { background: var(--color-amber); color: #1b1200; box-shadow: 0 10px 24px -12px rgba(255,176,46,.7); }
 .btn-primary:hover:not(:disabled) { background: #ffbf55; }
 .btn-secondary { background: var(--color-panel-2); border-color: var(--color-line); color: var(--color-text); }
