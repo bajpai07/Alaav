@@ -36,9 +36,24 @@ export interface CaseEvent {
   from_state?: string | null
   to_state?: string | null
   via?: string | null
+  actor_role?: string | null
   shelter_id?: string | null
-  reasons?: unknown
+  hold_id?: string | null
+  hold_version?: number | null
+  reason?: string | null
+  reasons?: string[] | null
+  beds?: number | null
   at: number
+}
+export interface Considered {
+  shelter_id: string
+  name: string
+  eligible: boolean
+  rank: number | null
+  distance_km: number
+  available: number
+  stale: boolean
+  explanation: string
 }
 export interface CaseDetail {
   case: { case_id: string; status: string; reroutes: number; tried_shelters: string[]; input: Record<string, unknown> }
@@ -48,8 +63,9 @@ export interface CaseDetail {
     explanation: string
     review_reasons: { code: string; text: string }[]
     ranked: RankedShelter[]
+    considered?: Considered[]
   } | null
-  extraction: { ok: boolean; failure: string | null } | null
+  extraction: { ok: boolean; failure: string | null; model?: string; attempts?: number } | null
   events: CaseEvent[]
 }
 export interface Shelter {
@@ -59,6 +75,11 @@ export interface Shelter {
   lat: number
   lng: number
   available: number
+  capacity: number
+  held: number
+  occupied: number
+  out_of_service: number
+  updated_minutes_ago: number
 }
 
 export class ApiError extends Error {
@@ -99,9 +120,9 @@ export const submitStructured = (r: ReportInput, key: string) =>
 export const submitText = (text: string, lat: number | null, lng: number | null, key: string) =>
   call<{ case_id: string }>('POST', '/cases', { text, ...(lat !== null ? { lat, lng } : {}) }, key)
 
-export const getCase = (id: string) => call<CaseDetail>('GET', `/cases/${encodeURIComponent(id)}`)
+export const getCase = (id: string, auth?: Auth) => call<CaseDetail>('GET', `/cases/${encodeURIComponent(id)}`, undefined, undefined, auth)
 
-export const getShelters = () => call<{ shelters: Shelter[] }>('GET', '/shelters')
+export const getShelters = (auth?: Auth) => call<{ shelters: Shelter[] }>('GET', '/shelters', undefined, undefined, auth)
 
 // ---- shelter role (demo PIN, checked server-side per shelter)
 export interface InboxHold {
@@ -149,3 +170,28 @@ export const declineHold = (sid: string, pin: string, hold: string, reason: stri
     role: 'shelter',
     pin,
   })
+
+// ---- control room role (demo PIN, server-checked)
+export interface BoardCase {
+  case_id: string
+  status: string
+  created_at: number
+  reroutes: number
+  men: number
+  women: number
+  children: number
+  medical: boolean
+  lat: number | null
+  lng: number | null
+  shelter_id: string | null
+  shelter_name: string | null
+  hold_state: string | null
+  hold_expires_at: number | null
+}
+const ctl = (pin: string): Auth => ({ role: 'control', pin })
+export const listCases = (pin: string) =>
+  call<{ cases: BoardCase[]; server_time: number }>('GET', '/cases', undefined, undefined, ctl(pin))
+export const ctlCase = (pin: string, id: string) => getCase(id, ctl(pin))
+export const ctlShelters = (pin: string) => getShelters(ctl(pin))
+export const resetNight = (pin: string) =>
+  call<{ deleted: Record<string, number>; shelters_reset: number }>('POST', '/admin/reset-night', undefined, undefined, ctl(pin))

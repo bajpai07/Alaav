@@ -1,11 +1,11 @@
 {
-  "run": "1797609018",
+  "run": "1797683594",
   "api": "deployed alaav-dev (ap-southeast-2)",
-  "finished_utc": "2026-12-18T15:52:19.245912+00:00",
+  "finished_utc": "2026-12-19T12:35:34.186102+00:00",
   "failed_checks": [],
   "log": [
     {
-      "t": "15:50:21",
+      "t": "12:33:17",
       "req": "POST /admin/reset-night",
       "role": "control",
       "status": 200
@@ -16,7 +16,7 @@
       "detail": "12"
     },
     {
-      "t": "15:50:22",
+      "t": "12:33:18",
       "req": "GET /shelters",
       "role": "volunteer",
       "status": 200
@@ -32,7 +32,7 @@
       "detail": ""
     },
     {
-      "t": "15:50:24",
+      "t": "12:33:19",
       "req": "POST /cases",
       "role": "volunteer",
       "status": 201
@@ -48,7 +48,7 @@
       "detail": ""
     },
     {
-      "t": "15:50:25",
+      "t": "12:33:20",
       "req": "POST /cases",
       "role": "volunteer",
       "status": 200
@@ -59,8 +59,8 @@
       "detail": ""
     },
     {
-      "t": "15:50:26",
-      "req": "GET /cases/C-smoke-1797609018-a",
+      "t": "12:33:21",
+      "req": "GET /cases/C-smoke-1797683594-a",
       "role": "volunteer",
       "status": 200
     },
@@ -70,8 +70,8 @@
       "detail": ""
     },
     {
-      "t": "15:50:27",
-      "req": "POST /shelters/SYN-09/holds/H-0452eb8c261345d7/decline",
+      "t": "12:33:22",
+      "req": "POST /shelters/SYN-09/holds/H-f32aee9d776f4912/decline",
       "role": "shelter",
       "status": 401
     },
@@ -81,8 +81,8 @@
       "detail": ""
     },
     {
-      "t": "15:50:28",
-      "req": "POST /shelters/SYN-09/holds/H-0452eb8c261345d7/decline",
+      "t": "12:33:23",
+      "req": "POST /shelters/SYN-09/holds/H-f32aee9d776f4912/decline",
       "role": "shelter",
       "status": 401
     },
@@ -92,7 +92,40 @@
       "detail": ""
     },
     {
-      "t": "15:50:29",
+      "t": "12:33:24",
+      "req": "GET /shelters/SYN-09/inbox",
+      "role": "shelter",
+      "status": 200
+    },
+    {
+      "check": "shelter inbox (own PIN) lists the hold, counters balance",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "t": "12:33:25",
+      "req": "GET /shelters/SYN-09/inbox",
+      "role": "shelter",
+      "status": 401
+    },
+    {
+      "check": "inbox with another shelter's PIN -> 401",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "t": "12:33:26",
+      "req": "POST /shelters/SYN-09/holds/H-f32aee9d776f4912/decline",
+      "role": "shelter",
+      "status": 400
+    },
+    {
+      "check": "decline with an invalid reason -> 400 and nothing changes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "t": "12:33:27",
       "req": "POST /admin/reset-night",
       "role": "volunteer",
       "status": 403
@@ -103,7 +136,7 @@
       "detail": ""
     },
     {
-      "t": "15:50:30",
+      "t": "12:33:28",
       "req": "GET /shelters",
       "role": null,
       "status": 401
@@ -114,8 +147,8 @@
       "detail": ""
     },
     {
-      "t": "15:50:31",
-      "req": "POST /shelters/SYN-09/holds/H-0452eb8c261345d7/decline",
+      "t": "12:33:29",
+      "req": "POST /shelters/SYN-09/holds/H-f32aee9d776f4912/decline",
       "role": "shelter",
       "status": 200
     },
@@ -130,8 +163,8 @@
       "detail": ""
     },
     {
-      "t": "15:50:33",
-      "req": "POST /shelters/SYN-09/holds/H-0452eb8c261345d7/decline",
+      "t": "12:33:30",
+      "req": "POST /shelters/SYN-09/holds/H-f32aee9d776f4912/decline",
       "role": "shelter",
       "status": 200
     },
@@ -141,7 +174,7 @@
       "detail": ""
     },
     {
-      "t": "15:50:34",
+      "t": "12:33:31",
       "req": "GET /shelters",
       "role": "volunteer",
       "status": 200
@@ -149,22 +182,22 @@
     {
       "check": "SYN-09 beds returned (held back to 0)",
       "ok": true,
-      "detail": "{'shelter_id': 'SYN-09', 'name': 'SYNTHETIC Shelter 09 (Saket area)', 'category': 'FAMILY', 'lat': 28.524, 'lng': 77.206, 'capacity': 20, 'available': 7, 'held': 0, 'occupied': 12, 'out_of_service': 1, 'last_updated': 1797609031, 'updated_minutes_ago': 0}"
+      "detail": "{'shelter_id': 'SYN-09', 'name': 'SYNTHETIC Shelter 09 (Saket area)', 'category': 'FAMILY', 'lat': 28.524, 'lng': 77.206, 'capacity': 20, 'available': 7, 'held': 0, 'occupied': 12, 'out_of_service': 1, 'last_updated': 1797683609, 'updated_minutes_ago': 0}"
     },
     {
-      "t": "15:50:35",
-      "req": "POST /shelters/SYN-08/holds/H-b304aeb5db184501/accept",
+      "t": "12:33:32",
+      "req": "POST /shelters/SYN-08/holds/H-208e201c0cea44da/accept",
       "role": "shelter",
       "status": 200
     },
     {
       "check": "accept -> CONFIRMED",
       "ok": true,
-      "detail": "{'result': 'applied', 'hold_id': 'H-b304aeb5db184501', 'from_state': 'HELD', 'state': 'CONFIRMED', 'version': 2, 'attempts': 1}"
+      "detail": "{'result': 'applied', 'hold_id': 'H-208e201c0cea44da', 'from_state': 'HELD', 'state': 'CONFIRMED', 'version': 2, 'attempts': 1}"
     },
     {
-      "t": "15:50:36",
-      "req": "GET /cases/C-smoke-1797609018-a",
+      "t": "12:33:33",
+      "req": "GET /cases/C-smoke-1797683594-a",
       "role": "volunteer",
       "status": 200
     },
@@ -174,7 +207,7 @@
       "detail": "[('HOLD_CREATED', 'HELD'), ('HOLD_TRANSITION', 'DECLINED'), ('HOLD_CREATED', 'HELD'), ('HOLD_TRANSITION', 'CONFIRMED')]"
     },
     {
-      "t": "15:50:37",
+      "t": "12:33:34",
       "req": "POST /cases",
       "role": "volunteer",
       "status": 201
@@ -185,7 +218,7 @@
       "detail": "['MEDICAL_CONCERN']"
     },
     {
-      "t": "15:50:38",
+      "t": "12:33:35",
       "req": "POST /cases",
       "role": "volunteer",
       "status": 201
@@ -193,101 +226,113 @@
     {
       "check": "deployed hold TTL is ~90 s (expires_at - request time, +-15 s for clock skew)",
       "ok": true,
-      "detail": "91 s"
+      "detail": "90 s"
     },
     {
-      "t": "15:50:44",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:33:41",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:50:50",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:33:47",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:50:56",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:33:53",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:51:02",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:33:59",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:51:08",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:34:05",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:51:14",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:34:11",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:51:20",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:34:17",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:51:27",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:34:23",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:51:33",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:34:29",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:51:39",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:34:35",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:51:45",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:34:42",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:51:51",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:34:51",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:51:57",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:34:57",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:52:03",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:35:03",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:52:09",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:35:10",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
     {
-      "t": "15:52:15",
-      "req": "GET /cases/C-smoke-1797609018-exp",
+      "t": "12:35:18",
+      "req": "GET /cases/C-smoke-1797683594-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "12:35:24",
+      "req": "GET /cases/C-smoke-1797683594-exp",
+      "role": "volunteer",
+      "status": 200
+    },
+    {
+      "t": "12:35:30",
+      "req": "GET /cases/C-smoke-1797683594-exp",
       "role": "volunteer",
       "status": 200
     },
@@ -302,7 +347,7 @@
       "detail": "via=scheduler"
     },
     {
-      "observed_expiry_lateness_s": 2
+      "observed_expiry_lateness_s": 25
     },
     {
       "check": "new hold at a different shelter",
@@ -310,7 +355,7 @@
       "detail": "SYN-10"
     },
     {
-      "t": "15:52:16",
+      "t": "12:35:31",
       "req": "GET /shelters",
       "role": "volunteer",
       "status": 200
@@ -321,7 +366,7 @@
       "detail": "all ok"
     },
     {
-      "t": "15:52:18",
+      "t": "12:35:33",
       "req": "POST /admin/reset-night",
       "role": "control",
       "status": 200
@@ -332,7 +377,7 @@
       "detail": "{'cases': 3, 'holds': 4, 'idem': 4, 'events': 8, 'other': 1}"
     },
     {
-      "t": "15:52:19",
+      "t": "12:35:34",
       "req": "GET /shelters",
       "role": "volunteer",
       "status": 200

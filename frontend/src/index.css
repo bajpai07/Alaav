@@ -29,6 +29,3 @@ body {
 .rise { animation: rise .35s ease-out both; }
 .pulse { animation: pulse-ring 1.8s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) { .rise, .pulse { animation: none; } }
-
-/* dark look for the stock OSM raster tiles */
-.dark-map .maplibregl-canvas { filter: invert(1) hue-rotate(200deg) brightness(.82) contrast(.9) saturate(.6); }

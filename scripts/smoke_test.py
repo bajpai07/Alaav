@@ -98,11 +98,18 @@ def main():
     hid, p = c1["hold"]["hold_id"], f"/shelters/SYN-09/holds/{c1['hold']['hold_id']}"
     check("wrong PIN -> 401", call(base, "POST", p + "/decline", role="shelter", pin="0000")[0] == 401)
     check("another shelter's PIN -> 401", call(base, "POST", p + "/decline", role="shelter", pin=pin("SYN-08"))[0] == 401)
+    st, ib = call(base, "GET", "/shelters/SYN-09/inbox", role="shelter", pin=pin("SYN-09"))
+    check("shelter inbox (own PIN) lists the hold, counters balance", st == 200 and ib["shelter"]["invariant_ok"]
+          and any(x["hold_id"] == hid for x in ib["holds"]), ib and len(ib["holds"]))
+    check("inbox with another shelter's PIN -> 401", call(base, "GET", "/shelters/SYN-09/inbox", role="shelter",
+                                                         pin=pin("SYN-08"))[0] == 401)
+    check("decline with an invalid reason -> 400 and nothing changes",
+          call(base, "POST", p + "/decline", {"reason": "bogus"}, role="shelter", pin=pin("SYN-09"))[0] == 400)
     check("volunteer cannot reset the night -> 403", call(base, "POST", "/admin/reset-night")[0] == 403)
     check("no credentials -> 401", call(base, "GET", "/shelters", role=None)[0] == 401)
 
     print("\n5. shelter SYN-09 declines -> beds back, case re-routed")
-    st, d = call(base, "POST", p + "/decline", role="shelter", pin=pin("SYN-09"))
+    st, d = call(base, "POST", p + "/decline", {"reason": "NO_STAFF"}, role="shelter", pin=pin("SYN-09"))
     ok = st == 200 and d["result"] == "applied" and d["reroute"]["outcome"] == "HELD"
     check("decline applied and a new hold exists at another shelter", ok, d.get("reroute", {}).get("hold", {}).get("shelter_id"))
     new_sid, new_hid = d["reroute"]["hold"]["shelter_id"], d["reroute"]["hold"]["hold_id"]

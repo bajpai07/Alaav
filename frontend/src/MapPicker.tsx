@@ -25,7 +25,9 @@ const STYLE: maplibregl.StyleSpecification = {
       attribution: '&copy; OpenStreetMap contributors',
     },
   },
-  layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
+  layers: [{ id: 'osm', type: 'raster', source: 'osm',
+    // dark look on the TILES only (an inverted canvas would also recolour our own lines)
+    paint: { 'raster-brightness-min': 0.9, 'raster-brightness-max': 0.12, 'raster-hue-rotate': 200, 'raster-saturation': -0.4 } }],
 }
 
 export default function MapPicker({
@@ -89,7 +91,7 @@ export default function MapPicker({
   return (
     <div
       ref={el}
-      className="dark-map h-64 w-full overflow-hidden rounded-xl border border-line"
+      className="h-64 w-full overflow-hidden rounded-xl border border-line"
       role="application"
       aria-label="Map: tap to drop a pin where the people are"
     />

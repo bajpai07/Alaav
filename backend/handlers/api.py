@@ -119,16 +119,26 @@ def _create_case(event, h, p, actor, engine, flow, cfg, clock, parse_body):
 
 def _list_cases(event, h, p, actor, engine, flow, cfg, clock, parse_body):
     q = dict(x.split("=", 1) for x in event.get("rawQueryString", "").split("&") if "=" in x)
-    statuses = [q["status"]] if q.get("status") else ["NEW", "NEEDS_REVIEW", "MATCHED", "IN_PROGRESS", "RESOLVED"]
+    statuses = [q["status"]] if q.get("status") else ["NEW", "NEEDS_REVIEW", "MATCHED", "IN_PROGRESS", "RESOLVED",
+                                                      "FAILED", "CANCELLED"]
     if not all(s.isupper() and s.replace("_", "").isalpha() for s in statuses):
         raise AlaavError("VALIDATION_ERROR", "bad status filter")
+    names = {s["shelter_id"]: s["name"] for s in engine.list_shelters()}
     cases = []
     for s in statuses:
         for c in engine.list_cases_by_status(s):
+            i = c.get("input") or {}
+            hold = engine.get_hold(c["active_hold_id"]) if c.get("active_hold_id") else None
             cases.append({"case_id": c["case_id"], "status": c["status"], "created_at": c["created_at"],
                           "reroutes": c.get("reroutes", 0), "active_hold_id": c.get("active_hold_id"),
+                          "men": i.get("men", 0), "women": i.get("women", 0), "children": i.get("children", 0),
+                          "medical": bool(i.get("medical")), "lat": i.get("lat"), "lng": i.get("lng"),
+                          "shelter_id": hold["shelter_id"] if hold else None,
+                          "shelter_name": names.get(hold["shelter_id"]) if hold else None,
+                          "hold_state": hold["state"] if hold else None,
+                          "hold_expires_at": hold["expires_at"] if hold else None,
                           "explanation": c.get("explanation", "")})
-    return _resp(200, {"cases": sorted(cases, key=lambda c: c["created_at"], reverse=True)})
+    return _resp(200, {"cases": sorted(cases, key=lambda c: c["created_at"], reverse=True), "server_time": clock()})
 
 
 def _get_case(event, h, p, actor, engine, flow, cfg, clock, parse_body):
@@ -137,7 +147,7 @@ def _get_case(event, h, p, actor, engine, flow, cfg, clock, parse_body):
         raise AlaavError("CASE_NOT_FOUND", "no such case")
     case = engine.get_case(p["case_id"])
     events = [{k: e.get(k) for k in ("type", "from_state", "to_state", "actor_role", "via", "shelter_id",
-                                      "hold_id", "beds", "reasons", "at")} for e in engine.list_events(p["case_id"])]
+                                      "hold_id", "beds", "reasons", "at", "hold_version", "reason")} for e in engine.list_events(p["case_id"])]
     return _resp(200, {"case": {"case_id": view["case_id"], "status": view["status"], "reroutes": view["reroutes"],
                                 "tried_shelters": view["tried_shelters"], "input": case["input"]},
                        "hold": view["hold"], "plan": case.get("plan"), "extraction": case.get("extraction"),

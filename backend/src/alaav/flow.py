@@ -64,7 +64,11 @@ def _plan_summary(res):
             "review_reasons": [{"code": r["code"], "text": r["text"]} for r in res["review_reasons"]],
             "ranked": [{"rank": e["rank"], "shelter_id": e["shelter_id"], "name": e["name"],
                         "distance_km": e["distance_km"], "available": e["available"],
-                        "explanation": e["explanation"]} for e in res["ranked"]]}
+                        "explanation": e["explanation"]} for e in res["ranked"]],
+            # every shelter the matcher looked at, eligible or not, with its reasons (control-room "why")
+            "considered": [{"shelter_id": e["shelter_id"], "name": e["name"], "eligible": e["eligible"],
+                            "rank": e["rank"], "distance_km": e["distance_km"], "available": e["available"],
+                            "stale": e["stale"], "explanation": e["explanation"]} for e in res.get("considered", [])]}
 
 
 class Flow:
