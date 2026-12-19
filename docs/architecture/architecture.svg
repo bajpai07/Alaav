@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>ALAAV architecture: one case, end to end</title>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1F2328"/></marker><marker id="ahm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606A"/></marker></defs>
+<rect x="1" y="1" width="1198" height="698" rx="8" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<text x="24" y="32" font-size="20" font-weight="700" fill="#1F2328" text-anchor="start">ALAAV: one case, end to end</text>
+<text x="1176" y="32" font-size="14" font-weight="400" fill="#57606A" text-anchor="end">Synthetic shelters. Simulated occupancy.</text>
+<rect x="24" y="168" width="192" height="360" rx="8" fill="#EAF5EE" stroke="#14532D" stroke-width="1.5"/>
+<text x="40" y="192" font-size="14" font-weight="700" fill="#14532D" text-anchor="start">CLIENTS (browser)</text>
+<rect x="248" y="48" width="928" height="536" rx="8" fill="#EEF3FA" stroke="#1D4F91" stroke-width="1.5"/>
+<text x="264" y="72" font-size="14" font-weight="700" fill="#1D4F91" text-anchor="start">AWS · ap-southeast-2 (Sydney)</text>
+<rect x="40" y="252" width="160" height="72" rx="8" fill="#FFFFFF" stroke="#14532D" stroke-width="1.5"/>
+<text x="120.0" y="282.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="middle">Volunteer phone</text>
+<text x="120.0" y="302.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">typed report</text>
+<rect x="40" y="348" width="160" height="72" rx="8" fill="#FFFFFF" stroke="#14532D" stroke-width="1.5"/>
+<text x="120.0" y="378.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="middle">Shelter staff</text>
+<text x="120.0" y="398.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">accept / decline</text>
+<rect x="40" y="444" width="160" height="72" rx="8" fill="#FFFFFF" stroke="#14532D" stroke-width="1.5"/>
+<text x="120.0" y="474.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="middle">Control room</text>
+<text x="120.0" y="494.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">board, map, assign</text>
+<rect x="264" y="88" width="152" height="56" rx="8" fill="#FFFFFF" stroke="#1D4F91" stroke-width="1.5"/>
+<text x="340.0" y="110.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="middle">S3 static site</text>
+<text x="340.0" y="130.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">React app, HTTP only</text>
+<path d="M120 168 L120 116 L264 116" fill="none" stroke="#57606A" stroke-width="2" stroke-dasharray="2 4" marker-end="url(#ahm)"/>
+<text x="136" y="108" font-size="14" font-weight="400" fill="#57606A" text-anchor="start">loads the app</text>
+<rect x="264" y="168" width="152" height="360" rx="8" fill="#FFFFFF" stroke="#1D4F91" stroke-width="1.5"/>
+<text x="340" y="192" font-size="14" font-weight="700" fill="#1F2328" text-anchor="middle">API Gateway</text>
+<text x="340" y="212" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">HTTP API, throttled</text>
+<text x="340" y="232" font-size="14" font-weight="400" fill="#57606A" text-anchor="middle">10 burst / 5 per s</text>
+<rect x="276" y="264" width="128" height="48" rx="8" fill="#EEF3FA" stroke="#1D4F91" stroke-width="1"/>
+<text x="340" y="293" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">POST /cases</text>
+<rect x="276" y="360" width="128" height="48" rx="8" fill="#EEF3FA" stroke="#1D4F91" stroke-width="1"/>
+<text x="340" y="381" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">inbox · accept ·</text>
+<text x="340" y="399" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">decline</text>
+<rect x="276" y="456" width="128" height="48" rx="8" fill="#EEF3FA" stroke="#1D4F91" stroke-width="1"/>
+<text x="340" y="477" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">board · assign ·</text>
+<text x="340" y="495" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">reset night</text>
+<path d="M200 288 L276 288" fill="none" stroke="#1F2328" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="238" cy="288" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="238" y="293" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<path d="M200 372 L276 372" fill="none" stroke="#1F2328" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="238" cy="372" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="238" y="377" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<path d="M200 396 L276 396" fill="none" stroke="#1F2328" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="238" cy="396" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="238" y="401" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">6</text>
+<path d="M200 480 L276 480" fill="none" stroke="#57606A" stroke-width="2" marker-end="url(#ahm)"/>
+<rect x="448" y="88" width="272" height="72" rx="8" fill="#FFFFFF" stroke="#57606A" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="584.0" y="118.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="middle">Amazon Bedrock · Nova 2 Lite</text>
+<text x="584.0" y="138.0" font-size="14" font-weight="400" fill="#57606A" text-anchor="middle" font-style="italic">built, blocked by account hold</text>
+<rect x="448" y="272" width="144" height="160" rx="8" fill="#FFFFFF" stroke="#1D4F91" stroke-width="1.5"/>
+<text x="520.0" y="316.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="middle">Lambda</text>
+<text x="520.0" y="336.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">alaav-api</text>
+<text x="520.0" y="356.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">Python 3.12</text>
+<text x="520.0" y="376.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">checks role + PIN</text>
+<text x="520.0" y="396.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">validates input</text>
+<path d="M416 352 L448 352" fill="none" stroke="#1F2328" stroke-width="2" marker-end="url(#ah)"/>
+<path d="M520 272 L520 160" fill="none" stroke="#57606A" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ahm)"/>
+<circle cx="520" cy="216" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="520" y="221" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="540" y="221" font-size="14" font-weight="400" fill="#57606A" text-anchor="start">proposes (structure only)</text>
+<rect x="448" y="448" width="144" height="80" rx="8" fill="#FFFFFF" stroke="#1D4F91" stroke-width="1.5"/>
+<text x="520.0" y="472.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="middle">Lambda</text>
+<text x="520.0" y="492.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">alaav-expiry</text>
+<text x="520.0" y="512.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">timer + sweeper</text>
+<rect x="640" y="248" width="304" height="280" rx="8" fill="#FFF1D6" stroke="#B35900" stroke-width="2.5"/>
+<text x="656" y="270" font-size="14" font-weight="700" fill="#8A4600" text-anchor="start">DETERMINISTIC CORE · decides</text>
+<rect x="672" y="288" width="240" height="80" rx="8" fill="#FFFFFF" stroke="#B35900" stroke-width="1.5"/>
+<text x="792.0" y="312.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="middle">Matcher</text>
+<text x="792.0" y="332.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">pure: no LLM, clock or IO</text>
+<text x="792.0" y="352.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">eligibility · rank · top 2</text>
+<rect x="672" y="392" width="240" height="120" rx="8" fill="#FFFFFF" stroke="#B35900" stroke-width="1.5"/>
+<text x="792.0" y="426.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="middle">Reservation engine</text>
+<text x="792.0" y="446.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">TransactWriteItems</text>
+<text x="792.0" y="466.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">idempotency · version guard</text>
+<text x="792.0" y="486.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">re-route cap 3 in the txn</text>
+<path d="M792 368 L792 392" fill="none" stroke="#1F2328" stroke-width="2" marker-end="url(#ah)"/>
+<path d="M592 328 L672 328" fill="none" stroke="#1F2328" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="632" cy="328" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="632" y="333" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<path d="M592 416 L672 416" fill="none" stroke="#1F2328" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="632" cy="416" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="632" y="421" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">6</text>
+<path d="M592 488 L672 488" fill="none" stroke="#1F2328" stroke-width="2" marker-end="url(#ah)"/>
+<path d="M912 412 L928 412 L928 328 L912 328" fill="none" stroke="#1F2328" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="928" cy="370" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="928" y="375" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">7</text>
+<rect x="976" y="280" width="184" height="160" rx="8" fill="#FFFFFF" stroke="#1D4F91" stroke-width="1.5"/>
+<text x="1068.0" y="324.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="middle">DynamoDB</text>
+<text x="1068.0" y="344.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">single table: alaav</text>
+<text x="1068.0" y="364.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">GSI1 case board</text>
+<text x="1068.0" y="384.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">GSI2 shelter inbox</text>
+<text x="1068.0" y="404.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">24 h TTL cleanup</text>
+<rect x="976" y="456" width="184" height="72" rx="8" fill="#FFFFFF" stroke="#1D4F91" stroke-width="1.5"/>
+<text x="1068.0" y="476.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="middle">EventBridge Scheduler</text>
+<text x="1068.0" y="496.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">one schedule per hold</text>
+<text x="1068.0" y="516.0" font-size="14" font-weight="400" fill="#1F2328" text-anchor="middle">+ 1-minute sweeper</text>
+<path d="M912 430 L976 430" fill="none" stroke="#1F2328" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="960" cy="430" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="960" y="435" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<path d="M912 492 L976 492" fill="none" stroke="#1F2328" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="960" cy="492" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="960" y="497" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<path d="M1068 528 L1068 552 L520 552 L520 528" fill="none" stroke="#1F2328" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="800" cy="552" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="800" y="557" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">6</text>
+<text x="820" y="572" font-size="14" font-weight="400" fill="#57606A" text-anchor="start">expiry event (hold id + version)</text>
+<rect x="24" y="600" width="1152" height="92" rx="8" fill="#F6F8FA" stroke="#D0D7DE" stroke-width="1"/>
+<circle cx="52" cy="632" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="52" y="637" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="72" y="637" font-size="14" font-weight="400" fill="#1F2328" text-anchor="start">Volunteer sends a report</text>
+<circle cx="340" cy="632" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="340" y="637" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="360" y="637" font-size="14" font-weight="400" fill="#1F2328" text-anchor="start">Bedrock proposes structure</text>
+<circle cx="628" cy="632" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="628" y="637" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="648" y="637" font-size="14" font-weight="400" fill="#1F2328" text-anchor="start">Matcher ranks shelters</text>
+<circle cx="916" cy="632" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="916" y="637" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="936" y="637" font-size="14" font-weight="400" fill="#1F2328" text-anchor="start">Atomic hold + expiry timer</text>
+<circle cx="52" cy="664" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="52" y="669" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="72" y="669" font-size="14" font-weight="400" fill="#1F2328" text-anchor="start">Shelter reads its inbox</text>
+<circle cx="340" cy="664" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="340" y="669" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">6</text>
+<text x="360" y="669" font-size="14" font-weight="400" fill="#1F2328" text-anchor="start">Accept, decline or expiry</text>
+<circle cx="628" cy="664" r="12" fill="#1F2328" stroke="#FFFFFF" stroke-width="2"/>
+<text x="628" y="669" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">7</text>
+<text x="648" y="669" font-size="14" font-weight="400" fill="#1F2328" text-anchor="start">Re-plan, or escalate to human</text>
+<text x="904" y="669" font-size="14" font-weight="400" fill="#57606A" text-anchor="start">Core = Python modules in both Lambdas</text>
+</svg>

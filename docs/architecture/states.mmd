@@ -1,0 +1,23 @@
+stateDiagram-v2
+    direction LR
+    state "CASE" as Case {
+        [*] --> NEW
+        NEW --> IN_PROGRESS: reserve (active hold)
+        NEW --> NEEDS_REVIEW: sensitive, low confidence, no shelter
+        MATCHED --> IN_PROGRESS: reserve at next shelter
+        MATCHED --> NEEDS_REVIEW: no shelter left to try
+        IN_PROGRESS --> MATCHED: hold declined or expired
+        IN_PROGRESS --> NEEDS_REVIEW: re-route cap: 4th failed hold
+        NEEDS_REVIEW --> IN_PROGRESS: control assigns a shelter, one txn
+        IN_PROGRESS --> RESOLVED: ARRIVED, engine only
+    }
+    state "HOLD" as Hold {
+        [*] --> HELD
+        HELD --> CONFIRMED: shelter accept
+        HELD --> DECLINED: shelter decline
+        HELD --> EXPIRED: scheduler or sweeper
+        HELD --> CANCELLED: operator (engine only)
+        CONFIRMED --> ARRIVED: shelter (engine only)
+        CONFIRMED --> RELEASED: no-show (engine only)
+        CONFIRMED --> CANCELLED: operator (engine only)
+    }

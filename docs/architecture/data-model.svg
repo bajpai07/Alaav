@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>ALAAV single-table key design</title>
+<rect x="1" y="1" width="1198" height="638" rx="8" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<text x="24" y="32" font-size="20" font-weight="700" fill="#1F2328" text-anchor="start">Single table alaav: key design (from the code)</text>
+<text x="1176" y="32" font-size="14" font-weight="400" fill="#57606A" text-anchor="end">GSIs project ALL. TTL attribute: ttl (24 h privacy cleanup only)</text>
+<rect x="24" y="56" width="1152" height="40" fill="#1D4F91"/>
+<text x="36" y="81" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">Item</text>
+<text x="164" y="81" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">PK</text>
+<text x="388" y="81" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">SK</text>
+<text x="604" y="81" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">Other keys</text>
+<text x="844" y="81" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start">What it holds</text>
+<rect x="24" y="96" width="1152" height="64" fill="#FFFFFF"/>
+<text x="36" y="123.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="start">Shelter</text>
+<text x="164" y="123.0" font-size="14" font-weight="400" fill="#1D4F91" text-anchor="start" font-family="Consolas, Menlo, 'Courier New', monospace">SHELTER#&lt;shelter_id&gt;</text>
+<text x="388" y="123.0" font-size="14" font-weight="400" fill="#1D4F91" text-anchor="start" font-family="Consolas, Menlo, 'Courier New', monospace">META</text>
+<text x="604" y="123.0" font-size="14" fill="#1F2328">none</text>
+<text x="844" y="123.0" font-size="14" fill="#1F2328">capacity, available, held, occupied,<tspan x="844" dy="20">out_of_service, version, PIN hash</tspan></text>
+<rect x="24" y="160" width="1152" height="64" fill="#F6F8FA"/>
+<text x="36" y="187.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="start">Case</text>
+<text x="164" y="187.0" font-size="14" font-weight="400" fill="#1D4F91" text-anchor="start" font-family="Consolas, Menlo, 'Courier New', monospace">CASE#&lt;case_id&gt;</text>
+<text x="388" y="187.0" font-size="14" font-weight="400" fill="#1D4F91" text-anchor="start" font-family="Consolas, Menlo, 'Courier New', monospace">META</text>
+<text x="604" y="187.0" font-size="14" fill="#1F2328">GSI1PK STATUS#&lt;status&gt;<tspan x="604" dy="20">GSI1SK created_at, 13 digits</tspan></text>
+<text x="844" y="187.0" font-size="14" fill="#1F2328">status, input, plan, reroutes,<tspan x="844" dy="20">tried_shelters, active_hold_id</tspan></text>
+<rect x="24" y="224" width="1152" height="64" fill="#FFFFFF"/>
+<text x="36" y="251.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="start">Audit event</text>
+<text x="164" y="251.0" font-size="14" font-weight="400" fill="#1D4F91" text-anchor="start" font-family="Consolas, Menlo, 'Courier New', monospace">CASE#&lt;case_id&gt;</text>
+<text x="388" y="251.0" font-size="14" font-weight="400" fill="#1D4F91" text-anchor="start" font-family="Consolas, Menlo, 'Courier New', monospace">EVT#&lt;ms&gt;#&lt;seq&gt;#&lt;rand&gt;</text>
+<text x="604" y="251.0" font-size="14" fill="#1F2328">none</text>
+<text x="844" y="251.0" font-size="14" fill="#1F2328">append-only: type, from/to state,<tspan x="844" dy="20">actor, hold version</tspan></text>
+<rect x="24" y="288" width="1152" height="64" fill="#F6F8FA"/>
+<text x="36" y="315.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="start">Hold</text>
+<text x="164" y="315.0" font-size="14" font-weight="400" fill="#1D4F91" text-anchor="start" font-family="Consolas, Menlo, 'Courier New', monospace">HOLD#&lt;hold_id&gt;</text>
+<text x="388" y="315.0" font-size="14" font-weight="400" fill="#1D4F91" text-anchor="start" font-family="Consolas, Menlo, 'Courier New', monospace">META</text>
+<text x="604" y="315.0" font-size="14" fill="#1F2328">GSI2PK SHELTER#&lt;shelter_id&gt;<tspan x="604" dy="20">GSI2SK &lt;STATE&gt;#&lt;created_at&gt;</tspan></text>
+<text x="844" y="315.0" font-size="14" fill="#1F2328">state, beds, version, expires_at, manual</text>
+<rect x="24" y="352" width="1152" height="48" fill="#FFFFFF"/>
+<text x="36" y="381.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="start">Idempotency</text>
+<text x="164" y="381.0" font-size="14" font-weight="400" fill="#1D4F91" text-anchor="start" font-family="Consolas, Menlo, 'Courier New', monospace">IDEM#&lt;idempotency_key&gt;</text>
+<text x="388" y="381.0" font-size="14" font-weight="400" fill="#1D4F91" text-anchor="start" font-family="Consolas, Menlo, 'Courier New', monospace">META</text>
+<text x="604" y="381.0" font-size="14" fill="#1F2328">none</text>
+<text x="844" y="381.0" font-size="14" fill="#1F2328">points at the hold_id created for that key</text>
+<rect x="24" y="400" width="1152" height="48" fill="#F6F8FA"/>
+<text x="36" y="429.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="start">Role PIN</text>
+<text x="164" y="429.0" font-size="14" font-weight="400" fill="#1D4F91" text-anchor="start" font-family="Consolas, Menlo, 'Courier New', monospace">ROLE#&lt;volunteer|control&gt;</text>
+<text x="388" y="429.0" font-size="14" font-weight="400" fill="#1D4F91" text-anchor="start" font-family="Consolas, Menlo, 'Courier New', monospace">META</text>
+<text x="604" y="429.0" font-size="14" fill="#1F2328">none</text>
+<text x="844" y="429.0" font-size="14" fill="#1F2328">demo PIN hash (NOT production auth)</text>
+<rect x="24" y="448" width="1152" height="48" fill="#FFFFFF"/>
+<text x="36" y="477.0" font-size="14" font-weight="700" fill="#1F2328" text-anchor="start">PIN lockout</text>
+<text x="164" y="477.0" font-size="14" font-weight="400" fill="#1D4F91" text-anchor="start" font-family="Consolas, Menlo, 'Courier New', monospace">PINFAIL#&lt;subject&gt;</text>
+<text x="388" y="477.0" font-size="14" font-weight="400" fill="#1D4F91" text-anchor="start" font-family="Consolas, Menlo, 'Courier New', monospace">META</text>
+<text x="604" y="477.0" font-size="14" fill="#1F2328">none</text>
+<text x="844" y="477.0" font-size="14" fill="#1F2328">wrong-PIN counter, 60 s window</text>
+<rect x="24" y="56" width="1152" height="440" fill="none" stroke="#8C959F" stroke-width="1"/>
+<rect x="24" y="512" width="1152" height="100" rx="8" fill="#EEF3FA" stroke="#1D4F91" stroke-width="1.5"/>
+<text x="40" y="538" font-size="14" font-weight="700" fill="#1D4F91" text-anchor="start">Access patterns that use these keys</text>
+<text x="40" y="562" font-size="14" font-weight="400" fill="#1F2328" text-anchor="start">Case board: GSI1 query on STATUS#&lt;status&gt;.   Shelter inbox: GSI2 query on SHELTER#&lt;id&gt;.   Case detail + audit timeline: Query PK = CASE#&lt;id&gt;.</text>
+<text x="40" y="584" font-size="14" font-weight="400" fill="#1F2328" text-anchor="start">Hold transaction touches: SHELTER META, IDEM, HOLD, CASE META, audit event (5 items, one TransactWriteItems).</text>
+</svg>
