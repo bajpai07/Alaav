@@ -230,7 +230,12 @@ class Engine:
                          attempts=MAX_ATTEMPTS)
 
     # ------------------------------------------------------------ RESERVE (hold)
-    def reserve(self, case_id, shelter_id, beds, idem_key, allowed_categories, now=None, hold_seconds=600):
+    def reserve(self, case_id, shelter_id, beds, idem_key, allowed_categories, now=None, hold_seconds=600,
+                review=None):
+        """review={"role": "control", "note": str|None} turns this into a human assignment of a NEEDS_REVIEW case
+        (same transaction, same capacity guard; see states.REVIEW_ASSIGN_*)."""
+        if review is not None and review.get("role") not in states.REVIEW_ASSIGN_ROLES:
+            raise AlaavError("FORBIDDEN", "only the control role may assign a case from review")
         _id("case_id", case_id), _id("shelter_id", shelter_id), _id("idem_key", idem_key)
         if type(beds) is not int or not 1 <= beds <= MAX_BEDS:
             raise AlaavError("VALIDATION_ERROR", f"beds must be an int in 1..{MAX_BEDS}", field="beds")
@@ -245,6 +250,17 @@ class Engine:
         expires_at = now + hold_seconds
         cat_names = {f":c{i}": c for i, c in enumerate(cats)}
 
+        if review is None:
+            case_cond = ("attribute_exists(PK) AND #s IN (:s1, :s2) AND "
+                         "(attribute_not_exists(reroutes) OR reroutes <= :maxr)")
+        else:    # a human decision: only NEEDS_REVIEW (never races the auto-planner); the cap does not apply
+            case_cond = "attribute_exists(PK) AND #s = :nr"
+        case_vals = {":ip": "IN_PROGRESS", ":g1": "STATUS#IN_PROGRESS", ":h": hold_id, ":now": now}
+        if review is None:
+            case_vals.update({":maxr": MAX_REROUTES, ":s1": states.RESERVABLE_CASE_STATES[0],
+                              ":s2": states.RESERVABLE_CASE_STATES[1]})
+        else:
+            case_vals[":nr"] = states.REVIEW_ASSIGN_FROM
         items = [
             {"Update": {   # 0: shelter capacity, re-validated here, never from cache
                 "Key": {"PK": f"SHELTER#{shelter_id}", "SK": "META"},
@@ -268,15 +284,19 @@ class Engine:
             {"Update": {   # 3: case must still be reservable (blocks a 2nd active hold for one case)
                 "Key": {"PK": f"CASE#{case_id}", "SK": "META"},
                 "UpdateExpression": "SET #s = :ip, GSI1PK = :g1, active_hold_id = :h, updated_at = :now",
-                "ConditionExpression": "attribute_exists(PK) AND #s IN (:s1, :s2) AND "
-                                       "(attribute_not_exists(reroutes) OR reroutes <= :maxr)",
+                "ConditionExpression": case_cond,
                 "ExpressionAttributeNames": {"#s": "status"},
-                "ExpressionAttributeValues": {":ip": "IN_PROGRESS", ":g1": "STATUS#IN_PROGRESS", ":h": hold_id,
-                                              ":now": now, ":maxr": MAX_REROUTES, ":s1": states.RESERVABLE_CASE_STATES[0],
-                                              ":s2": states.RESERVABLE_CASE_STATES[1]}}},
-            self._audit_item(case_id, now, type="HOLD_CREATED", hold_id=hold_id, shelter_id=shelter_id,
-                             beds=beds, from_state=None, to_state="HELD", actor_role="system", hold_version=1),
+                "ExpressionAttributeValues": case_vals}},
+            self._audit_item(case_id, now, seq=1 if review else 0, type="HOLD_CREATED", hold_id=hold_id,
+                             shelter_id=shelter_id, beds=beds, from_state=None, to_state="HELD",
+                             actor_role="system", hold_version=1),
         ]
+        if review is not None:
+            items.append(self._audit_item(
+                case_id, now, seq=0, type="CASE_REVIEW_ASSIGNED", from_state=states.REVIEW_ASSIGN_FROM,
+                to_state="MATCHED", actor_role="control", via="api", shelter_id=shelter_id, hold_id=hold_id,
+                beds=beds, **({"reviewer_note": review["note"]} if review.get("note") else {})))
+            items[2]["Put"]["Item"]["manual"] = True       # the hold item
         codes, attempts = self._transact(items)
         try:
             return self._reserve_outcome(codes, attempts, hold_id, expires_at, case_id, shelter_id, beds,

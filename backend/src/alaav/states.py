@@ -36,3 +36,10 @@ TRANSITIONS = {
 TARGETS = {to for _, to in TRANSITIONS}
 # Transitions that count as a re-route attempt on the case
 REROUTE_TO = {"DECLINED", "EXPIRED"}
+
+
+# Case transition driven by a human: NEEDS_REVIEW -> MATCHED -> IN_PROGRESS in ONE transaction (the reserve
+# transaction), so a case is never left half-moved. Only the control role may fire it. The re-route cap does not
+# apply to it (the cap stops automatic loops, not a person's decision); capacity/version guards still do.
+REVIEW_ASSIGN_FROM = "NEEDS_REVIEW"
+REVIEW_ASSIGN_ROLES = frozenset({"control"})

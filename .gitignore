@@ -52,3 +52,4 @@ Thumbs.db
 
 # frontend: demo-only public config is committed on purpose (no secrets)
 !frontend/.env.development
+!frontend/.env.production

@@ -42,6 +42,7 @@ export interface CaseEvent {
   hold_version?: number | null
   reason?: string | null
   reasons?: string[] | null
+  reviewer_note?: string | null
   beds?: number | null
   at: number
 }
@@ -112,7 +113,8 @@ async function call<T>(method: string, path: string, body?: unknown, key?: strin
   return data as T
 }
 
-export const newKey = () => 'v' + crypto.randomUUID().replace(/-/g, '').slice(0, 24)
+// getRandomValues (not randomUUID): randomUUID only exists in secure contexts, and the S3 website fallback is plain HTTP
+export const newKey = () => 'v' + Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')
 
 export const submitStructured = (r: ReportInput, key: string) =>
   call<{ case_id: string }>('POST', '/cases', r, key)
@@ -195,3 +197,23 @@ export const ctlCase = (pin: string, id: string) => getCase(id, ctl(pin))
 export const ctlShelters = (pin: string) => getShelters(ctl(pin))
 export const resetNight = (pin: string) =>
   call<{ deleted: Record<string, number>; shelters_reset: number }>('POST', '/admin/reset-night', undefined, undefined, ctl(pin))
+
+export interface Candidate {
+  shelter_id: string
+  name: string
+  category: string
+  available: number
+  capacity: number
+  out_of_service: number
+  distance_km: number | null
+  matcher_would_allow: boolean
+  can_hold: boolean
+  reasons: string[]
+  problems: string[]
+}
+export const reviewCandidates = (pin: string, id: string) =>
+  call<{ beds_needed: number; advisory_categories: string[]; candidates: Candidate[] }>(
+    'GET', `/cases/${encodeURIComponent(id)}/candidates`, undefined, undefined, ctl(pin))
+export const assignCase = (pin: string, id: string, shelterId: string, note: string) =>
+  call<{ status: string }>('POST', `/cases/${encodeURIComponent(id)}/assign`,
+    { shelter_id: shelterId, ...(note.trim() ? { note: note.trim() } : {}) }, undefined, ctl(pin))

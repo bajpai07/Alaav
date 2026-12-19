@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ApiError, ctlCase, ctlShelters, listCases, resetNight,
-  type BoardCase, type CaseDetail, type CaseEvent, type Shelter,
+  ApiError, assignCase, ctlCase, ctlShelters, listCases, resetNight, reviewCandidates,
+  type BoardCase, type Candidate, type CaseDetail, type CaseEvent, type Shelter,
 } from './api'
 import Evidence from './Evidence'
 import MapView, { STALE_MIN } from './MapView'
@@ -32,12 +32,13 @@ const clock = (t?: number) => (t ? new Date(t * 1000).toLocaleTimeString([], { h
 function firedBy(e: CaseEvent) {
   if (e.actor_role === 'shelter') return 'Shelter (via API)'
   if (e.actor_role === 'scheduler') return e.via === 'sweeper' ? 'Sweeper (1-min backstop)' : 'EventBridge Scheduler'
-  if (e.actor_role === 'control') return 'Control room'
+  if (e.actor_role === 'control') return 'Control reviewer'
   if (e.actor_role === 'system') return 'System (matcher + engine)'
   return e.actor_role || 'unknown'
 }
 function eventTitle(e: CaseEvent, name: (id?: string | null) => string) {
   if (e.type === 'HOLD_CREATED') return `Hold created at ${name(e.shelter_id)} (${e.beds} beds)`
+  if (e.type === 'CASE_REVIEW_ASSIGNED') return `Reviewer assigned the case to ${name(e.shelter_id)} (NEEDS_REVIEW → MATCHED → hold)`
   if (e.type === 'CASE_ESCALATED') return `Escalated to a human: ${(e.reasons ?? []).join(', ')}`
   return `${name(e.shelter_id)}: ${e.from_state} → ${e.to_state}`
 }
@@ -85,7 +86,83 @@ function CaseCard({ c, now, onOpen, selected }: { c: BoardCase; now: number; onO
         <span className={`rounded-full px-2 py-0.5 ${c.reroutes ? 'bg-bad/15 text-bad' : 'bg-line text-mute'}`}>re-routes {c.reroutes}/3</span>
         {c.medical && <span className="rounded-full bg-bad/15 px-2 py-0.5 text-bad">medical</span>}
       </div>
+      {c.status === 'NEEDS_REVIEW' && <div className="mt-2 rounded-lg bg-amber px-2 py-1 text-center text-xs font-bold text-ink">Assign to shelter →</div>}
     </button>
+  )
+}
+
+// ------------------------------------------------------------------ reviewer: assign a NEEDS_REVIEW case
+function AssignPanel({ pin, id, onDone }: { pin: string; id: string; onDone: () => void }) {
+  const [opts, setOpts] = useState<{ beds_needed: number; candidates: Candidate[] } | null>(null)
+  const [err, setErr] = useState('')
+  const [sid, setSid] = useState('')
+  const [note, setNote] = useState('')
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    reviewCandidates(pin, id).then(setOpts).catch((e) => setErr((e as ApiError).message))
+  }, [pin, id])
+  const pick = opts?.candidates.find((c) => c.shelter_id === sid)
+  async function go() {
+    setBusy(true); setErr('')
+    try {
+      await assignCase(pin, id, sid, note)
+      setConfirm(false); onDone()
+    } catch (e) {
+      const ae = e as ApiError
+      setErr(ae.code === 'INSUFFICIENT_CAPACITY' ? 'The shelter no longer has enough free beds. Pick another one.'
+        : ae.code === 'CASE_STATE_CONFLICT' ? 'This case is no longer waiting for review.' : ae.message)
+      setConfirm(false)
+      reviewCandidates(pin, id).then(setOpts).catch(() => undefined)
+    } finally { setBusy(false) }
+  }
+  return (
+    <section className="rounded-xl border-2 border-amber bg-amber/5 p-3" aria-label="Assign to shelter">
+      <h3 className="font-semibold text-amber">Assign to shelter (human decision)</h3>
+      <p className="mt-1 text-xs text-mute">
+        You may choose any shelter, including SPECIAL ones the automatic matcher never uses. The same bed-hold transaction
+        still refuses a shelter without enough free beds. Distances are approx straight-line.
+      </p>
+      {!opts ? <p className="mt-2 text-xs text-mute">{err || 'Loading shelters…'}</p> : (
+        <div className="mt-3 space-y-2">
+          <label className="block text-xs text-mute">Shelter (needs {opts.beds_needed} bed{opts.beds_needed === 1 ? '' : 's'})
+            <select value={sid} onChange={(e) => { setSid(e.target.value); setConfirm(false) }}
+              className="mt-1 w-full rounded-lg border border-line bg-panel px-2 py-2 text-sm text-slate-100">
+              <option value="">Choose a shelter…</option>
+              {opts.candidates.map((c) => (
+                <option key={c.shelter_id} value={c.shelter_id} disabled={!c.can_hold}>
+                  {c.name.replace('SYNTHETIC ', '')} · {c.category} · {c.available}/{c.capacity} free
+                  {c.distance_km !== null ? ` · ${c.distance_km} km` : ''} · {c.can_hold ? (c.matcher_would_allow ? 'matcher: OK' : 'matcher: would not choose') : 'no room'}
+                </option>
+              ))}
+            </select>
+          </label>
+          {pick && (
+            <ul className="space-y-1 rounded-lg bg-panel-2 p-2 text-xs">
+              <li className="font-semibold">{pick.matcher_would_allow ? 'The matcher would accept this shelter:' : 'The matcher would NOT choose this shelter:'}</li>
+              {(pick.matcher_would_allow ? pick.reasons : pick.problems).map((t, i) => <li key={i} className={pick.matcher_would_allow ? 'text-ok' : 'text-bad'}>• {t}</li>)}
+            </ul>
+          )}
+          <label className="block text-xs text-mute">Reviewer note (optional, max 200, visible to control only)
+            <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 200))} rows={2}
+              className="mt-1 w-full rounded-lg border border-line bg-panel px-2 py-1 text-sm text-slate-100" />
+          </label>
+          {err && <p role="alert" className="text-sm text-bad">{err}</p>}
+          {!confirm ? (
+            <button disabled={!sid} onClick={() => setConfirm(true)} className="w-full rounded-lg bg-amber py-2 font-bold text-ink disabled:opacity-40">Assign to shelter</button>
+          ) : (
+            <div role="alertdialog" aria-label="Confirm assignment" className="rounded-lg border-2 border-amber bg-panel p-3">
+              <p className="text-sm">Hold {opts.beds_needed} bed{opts.beds_needed === 1 ? '' : 's'} at <b>{pick?.name.replace('SYNTHETIC ', '')}</b> for this case?
+                {pick && !pick.matcher_would_allow && <span className="text-bad"> This overrides the automatic rules.</span>} The shelter must still accept.</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button onClick={() => setConfirm(false)} className="rounded-lg border border-line py-2">Cancel</button>
+                <button disabled={busy} onClick={go} className="rounded-lg bg-amber py-2 font-bold text-ink disabled:opacity-50">{busy ? 'Assigning…' : 'Yes, assign'}</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -93,13 +170,22 @@ function CaseCard({ c, now, onOpen, selected }: { c: BoardCase; now: number; onO
 function Detail({ pin, id, names, onClose }: { pin: string; id: string; names: Record<string, string>; onClose: () => void }) {
   const [d, setD] = useState<CaseDetail | null>(null)
   const [err, setErr] = useState('')
+  const [gone, setGone] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [tick, setTick] = useState(0)
   useEffect(() => {
     let alive = true
-    const f = () => ctlCase(pin, id).then((r) => alive && (setD(r), setErr(''))).catch((e) => alive && setErr((e as ApiError).message))
+    let t: number | undefined
+    const f = () => ctlCase(pin, id).then((r) => alive && (setD(r), setErr(''))).catch((e) => {
+      if (!alive) return
+      const ae = e as ApiError
+      if (ae.status === 404) { setGone(true); window.clearInterval(t) } // e.g. the night was reset: stop polling, no scary error
+      else setErr(ae.message)
+    })
     f()
-    const t = window.setInterval(f, 5000)
+    t = window.setInterval(f, 5000)
     return () => { alive = false; window.clearInterval(t) }
-  }, [pin, id])
+  }, [pin, id, tick])
   const name = (sid?: string | null) => (sid && (names[sid] || sid)) || '-'
   return (
     <aside className="rise rounded-2xl border border-line bg-panel p-4" aria-label="Case detail">
@@ -110,14 +196,17 @@ function Detail({ pin, id, names, onClose }: { pin: string; id: string; names: R
         </div>
         <button onClick={onClose} className="rounded-lg border border-line px-3 py-1 text-sm" aria-label="Close detail">Close</button>
       </div>
-      {err && <p role="alert" className="mt-2 text-sm text-bad">{err}</p>}
-      {!d ? <div className="mt-4 h-32 animate-pulse rounded-xl bg-panel-2" /> : (
+      {notice && <p role="status" className="mt-3 rounded-lg border border-ok/40 bg-ok/10 p-3 text-sm text-ok">{notice}</p>}
+      {gone && <p role="status" className="mt-3 rounded-lg bg-panel-2 p-3 text-sm text-mute">This case no longer exists (the demo night was reset). Close this panel.</p>}
+      {err && !gone && <p role="alert" className="mt-2 text-sm text-bad">{err}</p>}
+      {gone ? null : !d ? <div className="mt-4 h-32 animate-pulse rounded-xl bg-panel-2" /> : (
         <div className="mt-4 space-y-5 text-sm">
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-lg bg-panel-2 p-2"><div className="text-mute">Group</div>{people(d.case.input as { men: number; women: number; children: number })}</div>
             <div className="rounded-lg bg-panel-2 p-2"><div className="text-mute">Re-routes</div>{d.case.reroutes} of 3 · tried {d.case.tried_shelters.length ? d.case.tried_shelters.join(', ') : 'none'}</div>
             {d.hold && <div className="col-span-2 rounded-lg bg-panel-2 p-2"><div className="text-mute">Active hold</div>{name(d.hold.shelter_id)} · {d.hold.beds} beds · {d.hold.state}</div>}
           </div>
+          {d.case.status === 'NEEDS_REVIEW' && <AssignPanel pin={pin} id={id} onDone={() => { setNotice('Assigned. A hold was created and the shelter was asked to confirm.'); setTick((n) => n + 1) }} />}
           {d.extraction && !d.extraction.ok && <p className="rounded-lg border border-bad/40 bg-bad/10 p-2 text-xs text-bad">AI extraction failed ({d.extraction.failure}); the fail-safe sent this case to human review.</p>}
 
           <section>
@@ -131,6 +220,7 @@ function Detail({ pin, id, names, onClose }: { pin: string; id: string; names: R
                     {clock(e.at)} · by <b className="text-slate-300">{firedBy(e)}</b>
                     {e.hold_version != null && <> · hold v{e.hold_version}</>}
                     {e.reason && <> · reason {e.reason}</>}
+                    {e.reviewer_note && <> · note: “{e.reviewer_note}”</>}
                   </div>
                 </li>
               ))}

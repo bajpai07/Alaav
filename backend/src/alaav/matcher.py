@@ -113,3 +113,35 @@ def match(group, shelters, now, top_n=TOP_N):
             lines.append(f"Fallback - {elig[1]['explanation']}")
         base.update(decision="MATCHED", explanation=" ".join(lines))
     return base
+
+
+def review_candidates(group, shelters, now):
+    """ADVISORY list for a human reviewer (control room dropdown). Not used for any automatic decision.
+
+    Applies the normal category/capacity/distance/staleness rules as if the review reasons did not exist, and shows
+    the matcher's reasons per shelter. `can_hold` says whether the reservation transaction could accept it right
+    now on the cached numbers (enough free beds); the transaction re-checks and has the final word. SPECIAL is
+    listed and selectable: choosing it is exactly what human review is for."""
+    from dataclasses import replace
+    if not isinstance(group, Group):
+        raise AlaavError("VALIDATION_ERROR", "group must be a Group")
+    need = group.men + group.women + group.children
+    mixed = group.men > 0 and (group.women > 0 or group.children > 0)
+    required = ["MEN"] if group.men and not (group.women or group.children) else \
+        ["FAMILY"] if mixed else ["WOMEN", "FAMILY"]
+    out = []
+    for s in sorted(shelters, key=lambda s: s["shelter_id"]):
+        located = group.lat is not None and group.lng is not None
+        g = group if located else replace(group, lat=s["lat"], lng=s["lng"])
+        e = _evaluate(g, s, max(need, 1), required, now)
+        reasons = [r for r in e["reasons"] if not (not located and r["code"] in ("WITHIN_RANGE", "TOO_FAR"))]
+        problems = [r["text"] for r in reasons if not r["ok"] or r["warning"]]
+        out.append({"shelter_id": s["shelter_id"], "name": s["name"], "category": s["category"],
+                    "available": s["available"], "capacity": s["capacity"], "out_of_service": s["out_of_service"],
+                    "distance_km": round(e["distance_km"], 1) if located else None,
+                    "matcher_would_allow": all(r["ok"] or r["warning"] for r in reasons),
+                    "can_hold": s["available"] >= need and need >= 1,
+                    "reasons": [r["text"] for r in reasons], "problems": problems})
+    out.sort(key=lambda c: (not c["matcher_would_allow"], not c["can_hold"],
+                            c["distance_km"] if c["distance_km"] is not None else 1e9, c["shelter_id"]))
+    return {"beds_needed": need, "advisory_categories": required, "candidates": out}

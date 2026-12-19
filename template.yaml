@@ -111,7 +111,8 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        AllowOrigins: !Ref AllowedOrigins
+        # explicit list, no wildcard: the local dev origins + the S3 website origin below
+        AllowOrigins: [!Select [0, !Ref AllowedOrigins], !Select [1, !Ref AllowedOrigins], !GetAtt SiteBucket.WebsiteURL]
         AllowHeaders: [content-type, idempotency-key, x-alaav-role, x-alaav-pin]
         AllowMethods: [GET, POST, OPTIONS]
         MaxAge: 600
@@ -162,6 +163,8 @@ Resources:
         Decline:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Path: '/shelters/{shelter_id}/holds/{hold_id}/decline', Method: POST }
+        CaseCandidates: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: '/cases/{case_id}/candidates', Method: GET } }
+        AssignCase: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: '/cases/{case_id}/assign', Method: POST } }
         ShelterInbox: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: '/shelters/{shelter_id}/inbox', Method: GET } }
         ResetNight: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /admin/reset-night, Method: POST } }
 
@@ -230,6 +233,29 @@ Resources:
       LogGroupName: !Sub '/aws/lambda/${ExpiryFunction}'
       RetentionInDays: 7
 
+  # ------------------------------------------------------------------ Phase 10 (part): static site on S3 website hosting
+  # FALLBACK: CloudFront creation is refused for this account ("Your account must be verified before you can add new
+  # CloudFront resources"). S3 website hosting is HTTP only and the bucket is public-read by design: it holds only the
+  # built UI (no secrets, no user data). Switch back to CloudFront once AWS verifies the account.
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      WebsiteConfiguration: { IndexDocument: index.html, ErrorDocument: index.html }
+      PublicAccessBlockConfiguration: { BlockPublicAcls: false, BlockPublicPolicy: false, IgnorePublicAcls: false, RestrictPublicBuckets: false }
+      OwnershipControls: { Rules: [{ ObjectOwnership: BucketOwnerEnforced }] }
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: '*'
+            Action: s3:GetObject
+            Resource: !Sub '${SiteBucket.Arn}/*'
+
 Outputs:
   TableName:
     Value: !Ref AlaavTable
@@ -239,3 +265,7 @@ Outputs:
     Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com'
   ExpiryFunctionArn:
     Value: !GetAtt ExpiryFunction.Arn
+  SiteUrl:
+    Value: !GetAtt SiteBucket.WebsiteURL
+  SiteBucketName:
+    Value: !Ref SiteBucket

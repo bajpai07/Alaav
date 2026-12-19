@@ -20,7 +20,7 @@ from alaav.seed import reset_night                                   # noqa: E40
 
 MAX_BODY = 4096
 STATUS_FOR = {"VALIDATION_ERROR": 400, "UNAUTHORIZED": 401, "FORBIDDEN": 403, "RATE_LIMITED": 429,
-              "HOLD_NOT_FOUND": 404, "CASE_NOT_FOUND": 404, "NOT_FOUND": 404, "PAYLOAD_TOO_LARGE": 413,
+              "HOLD_NOT_FOUND": 404, "CASE_NOT_FOUND": 404, "SHELTER_NOT_FOUND": 404, "NOT_FOUND": 404, "PAYLOAD_TOO_LARGE": 413,
               "METHOD_NOT_ALLOWED": 405, "CONFLICT_RETRY_EXHAUSTED": 503}
 CONFLICTS = {"ILLEGAL_TRANSITION", "HOLD_EXPIRED", "CASE_STATE_CONFLICT", "INSUFFICIENT_CAPACITY",
              "INELIGIBLE_CATEGORY", "IDEMPOTENCY_KEY_REUSED", "REROUTE_CAP_EXCEEDED"}
@@ -34,6 +34,8 @@ ROUTES = [  # (method, regex, allowed roles, name)
     ("POST", r"/cases", {"volunteer", "control"}, "create_case"),
     ("GET", r"/cases", {"control"}, "list_cases"),
     ("GET", rf"/cases/(?P<case_id>{SEG})", {"volunteer", "control"}, "get_case"),
+    ("GET", rf"/cases/(?P<case_id>{SEG})/candidates", {"control"}, "case_candidates"),
+    ("POST", rf"/cases/(?P<case_id>{SEG})/assign", {"control"}, "assign_case"),
     ("GET", r"/shelters", {"volunteer", "control"}, "list_shelters"),
     ("POST", rf"/shelters/(?P<shelter_id>{SEG})/holds/(?P<hold_id>{SEG})/(?P<action>accept|decline)",
      {"shelter"}, "shelter_action"),
@@ -141,13 +143,26 @@ def _list_cases(event, h, p, actor, engine, flow, cfg, clock, parse_body):
     return _resp(200, {"cases": sorted(cases, key=lambda c: c["created_at"], reverse=True), "server_time": clock()})
 
 
+def _case_candidates(event, h, p, actor, engine, flow, cfg, clock, parse_body):
+    return _resp(200, flow.review_options(p["case_id"]))
+
+
+def _assign_case(event, h, p, actor, engine, flow, cfg, clock, parse_body):
+    body = parse_body(event)
+    if not isinstance(body, dict) or set(body) - {"shelter_id", "note"}:
+        raise AlaavError("VALIDATION_ERROR", "body must be an object with 'shelter_id' and optional 'note'")
+    return _resp(200, flow.assign_review(p["case_id"], body.get("shelter_id"), body.get("note")))
+
+
 def _get_case(event, h, p, actor, engine, flow, cfg, clock, parse_body):
     view = flow.case_view(p["case_id"])
     if view is None:
         raise AlaavError("CASE_NOT_FOUND", "no such case")
     case = engine.get_case(p["case_id"])
-    events = [{k: e.get(k) for k in ("type", "from_state", "to_state", "actor_role", "via", "shelter_id",
-                                      "hold_id", "beds", "reasons", "at", "hold_version", "reason")} for e in engine.list_events(p["case_id"])]
+    keys = ("type", "from_state", "to_state", "actor_role", "via", "shelter_id", "hold_id", "beds", "reasons", "at",
+            "hold_version", "reason") + (("reviewer_note",) if actor["role"] == "control" else ())
+    events = [{k: e.get(k) for k in keys if e.get(k) is not None or k in ("from_state", "to_state")}
+              for e in engine.list_events(p["case_id"])]
     return _resp(200, {"case": {"case_id": view["case_id"], "status": view["status"], "reroutes": view["reroutes"],
                                 "tried_shelters": view["tried_shelters"], "input": case["input"]},
                        "hold": view["hold"], "plan": case.get("plan"), "extraction": case.get("extraction"),

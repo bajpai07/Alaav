@@ -2,6 +2,7 @@
 
 Nothing here touches inventory directly. Every bed movement goes through Engine.reserve / Engine.transition.
 """
+import hashlib
 import re
 import uuid
 
@@ -12,7 +13,7 @@ from .expiry import schedule_expiry
 from .extraction import summary as extraction_summary
 from .extraction import to_case_payload, validate_report_text
 from .log import log
-from .matcher import match
+from .matcher import match, review_candidates
 
 TEXT_FIELDS = {"text", "lat", "lng"}
 FIELDS = {"men", "women", "children", "relationship", "medical", "confidence", "missing", "lat", "lng", "landmark"}
@@ -193,6 +194,47 @@ class Flow:
             log("case_escalated", case_id=case_id, decision="REROUTE_CAP_EXCEEDED")
             return {"outcome": "ESCALATED", "reason": "REROUTE_CAP_EXCEEDED"}
         return self.plan(case_id)
+
+    # ---------------------------------------------------------------- human review (control room)
+    def assign_review(self, case_id, shelter_id, note, idem_key=None):
+        """A reviewer picks the shelter for a NEEDS_REVIEW case. Any category is allowed (SPECIAL included: that is the
+        point of human review); the engine transaction still refuses a shelter without enough free beds. The note is
+        stored on the audit event only, never logged."""
+        if not isinstance(shelter_id, str) or not eng_mod.ID_RE.match(shelter_id):
+            raise AlaavError("VALIDATION_ERROR", "shelter_id is required", field="shelter_id")
+        if note is not None:
+            if not isinstance(note, str) or len(note) > 200 or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", note):
+                raise AlaavError("VALIDATION_ERROR", "note must be text of at most 200 characters", field="note")
+            note = note.strip() or None
+        case = self.eng.get_case(case_id)
+        if case is None:
+            raise AlaavError("CASE_NOT_FOUND", "no such case", case_id=case_id)
+        if self.eng.get_shelter(shelter_id) is None:
+            raise AlaavError("SHELTER_NOT_FOUND", "no such shelter", shelter_id=shelter_id)
+        i = case["input"]
+        beds = i["men"] + i["women"] + i["children"]
+        if beds < 1:
+            raise AlaavError("VALIDATION_ERROR", "no people were counted in this case; it cannot be assigned")
+        key = "MAN-" + hashlib.sha1(f"{case_id}|{shelter_id}|{case.get('reroutes', 0)}".encode()).hexdigest()[:24]
+        r = self.eng.reserve(case_id, shelter_id, beds, key, sorted(eng_mod.CATEGORIES), now=self.clock(),
+                             hold_seconds=self.cfg.hold_seconds, review={"role": "control", "note": note})
+        if not r["replayed"]:
+            ok = schedule_expiry(self.scheduler, self.cfg, r["hold_id"], r["version"], r["expires_at"])
+            self.eng.set_hold_expiry_scheduled(r["hold_id"], ok)
+            log("case_review_assigned", case_id=case_id, hold_id=r["hold_id"], shelter_id=shelter_id,
+                expiry_scheduled=ok)
+        view = self.case_view(case_id)
+        view["replayed"] = r["replayed"]
+        return view
+
+    def review_options(self, case_id):
+        case = self.eng.get_case(case_id)
+        if case is None:
+            raise AlaavError("CASE_NOT_FOUND", "no such case", case_id=case_id)
+        if case["status"] != "NEEDS_REVIEW":
+            raise AlaavError("CASE_STATE_CONFLICT", "case is not waiting for review", case_id=case_id,
+                             status=case["status"])
+        return review_candidates(group_from_case(case), self.eng.list_shelters(), self.clock())
 
     def accept(self, shelter_id, hold_id):
         return self.eng.transition(hold_id, "CONFIRMED", {"role": "shelter", "shelter_id": shelter_id},
