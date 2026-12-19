@@ -1,39 +1,43 @@
 sequenceDiagram
     actor V as Volunteer
-    participant API as API Gateway + Lambda alaav-api
-    participant C as Core (matcher + reservation engine)
-    participant D as DynamoDB
-    participant S as EventBridge Scheduler
-    participant X as Lambda alaav-expiry
     actor H as Shelter staff
+    participant API as API Gateway +<br/>Lambda alaav-api
+    participant S as EventBridge<br/>Scheduler
+    participant X as Lambda<br/>alaav-expiry
+    participant C as Core: matcher +<br/>reservation engine
+    participant D as DynamoDB
 
-    V->>API: POST /cases (typed form, or Hinglish text)
-    Note over API: text mode asks Bedrock for structure. Built, not live:<br/>on failure the case goes to NEEDS_REVIEW
+    V->>API: POST /cases (typed form or Hinglish text)
+    Note over API: Text mode asks Bedrock for structure.<br/>Built, not live: on failure the case goes to NEEDS_REVIEW.
     API->>C: group + shelters
-    C->>C: match (pure code): eligibility, rank, top 2
-    C->>D: ONE transaction: shelter available-=n, held+=n, IDEM + HOLD put, case NEW/MATCHED to IN_PROGRESS, audit
-    D-->>C: committed (replay with same key returns the same hold)
-    API->>S: one-time schedule alaav-hold-id (hold id + expected version)
-    API-->>V: held at shelter #1, with explanation and countdown
+    C->>C: match: eligibility, rank, top 2
+    C->>D: ONE transaction: beds held, IDEM + HOLD put,<br/>case to IN_PROGRESS, audit
+    D-->>C: committed
+    C-->>API: hold (same key replays the same hold)
+    API->>S: one-time schedule: hold id + version
+    API-->>V: held at shelter #1, with explanation
 
-    H->>API: GET /shelters/id/inbox (PIN)
-    API->>D: query GSI2
+    H->>API: GET inbox (PIN)
+    API->>C: inbox
+    C->>D: query GSI2
     API-->>H: pending hold with countdown
 
     alt shelter accepts
         H->>API: POST accept
-        API->>D: ONE transaction: HELD to CONFIRMED, held-=n, occupied+=n, audit
+        API->>C: accept
+        C->>D: ONE transaction: HELD to CONFIRMED,<br/>held to occupied, audit
         API-->>V: confirmed
     else shelter declines
         H->>API: POST decline (reason)
-        API->>D: ONE transaction: HELD to DECLINED, beds back, reroutes+1, audit
-        API->>C: re-plan, excluding tried shelters
-        C->>D: new hold at the next shelter (same transaction pattern)
-        Note over C,D: 3 re-routes already failed: the transaction sets the case to NEEDS_REVIEW instead
-    else nobody answers
-        S->>X: hold id + expected version (about 90 s hold)
-        X->>D: ONE transaction: only if still HELD at that version: EXPIRED, beds back, audit
-        Note over X,D: a late or duplicate event finds CONFIRMED or a newer version and does nothing
-        X->>C: re-plan, as for a decline
-        Note over X: a 1-minute sweeper rule runs the same expiry if a schedule is missed
+        API->>C: decline
+        C->>D: ONE transaction: HELD to DECLINED,<br/>beds back, reroutes + 1, audit
+        C->>D: re-plan: new hold at the next shelter
+        Note over C,D: After 3 failed re-routes the same transaction<br/>sets the case to NEEDS_REVIEW instead.
+    else nobody answers (hold lasts about 90 s)
+        S->>X: expiry event: hold id + version
+        X->>C: expire
+        C->>D: ONE transaction, only if still HELD<br/>at that version: EXPIRED, beds back
+        Note over C,D: A late or duplicate event finds CONFIRMED<br/>or a newer version and does nothing.
+        C->>D: re-plan, as for a decline
+        Note over S,X: A 1-minute sweeper rule runs the same expiry<br/>if a schedule is missed.
     end
