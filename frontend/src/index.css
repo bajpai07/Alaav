@@ -1,31 +1,87 @@
 @import "tailwindcss";
 
+/* ALAAV design system. Calm, urgent-but-humane. System fonts only (the site is served over plain http, no CDN).
+   Palette: midnight base, ONE amber for "needs action", teal for "confirmed / safe", red ONLY for escalation and danger. */
 @theme {
-  --color-ink: #0b1220;
-  --color-panel: #121b2e;
-  --color-panel-2: #18233a;
-  --color-line: #263552;
-  --color-amber: #f5a524;
+  --color-ink: #0a0f1c;
+  --color-panel: #111a2d;
+  --color-panel-2: #18243d;
+  --color-line: #2b3b5e;
+  --color-line-soft: #1f2d4a;
+  --color-amber: #ffb02e;
   --color-amber-dim: #7a5412;
-  --color-ok: #3ecf8e;
-  --color-bad: #ff6b6b;
-  --color-mute: #93a1ba;
-  --font-sans: "Segoe UI", system-ui, -apple-system, "Noto Sans Devanagari", sans-serif;
+  --color-ok: #34d3be;
+  --color-bad: #ff7a7a;
+  --color-mute: #a9b7cf;
+  --color-text: #eef2fa;
+  --color-focus: #8fd3ff;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans Devanagari", sans-serif;
 }
 
 html { background: var(--color-ink); }
 html, body, #root { min-height: 100%; }
 body {
   margin: 0;
-  background: radial-gradient(1200px 500px at 50% -10%, #16233f 0%, var(--color-ink) 60%) no-repeat, var(--color-ink);
-  color: #e8edf7;
+  background: radial-gradient(1100px 420px at 50% -8%, #14213d 0%, var(--color-ink) 62%) no-repeat, var(--color-ink);
+  color: var(--color-text);
   font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
 }
-:focus-visible { outline: 2px solid var(--color-amber); outline-offset: 2px; }
+h1, h2, h3 { line-height: 1.2; letter-spacing: -.01em; }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 8px; }
+select, input, textarea { color: var(--color-text); font: inherit; }
+::placeholder { color: #8493ae; }
 
+/* ---- surfaces */
+.card { background: var(--color-panel); border: 1px solid var(--color-line); border-radius: 16px; box-shadow: 0 10px 28px -18px rgba(0,0,0,.8); }
+.card-soft { background: var(--color-panel-2); border: 1px solid var(--color-line-soft); border-radius: 12px; }
+.field { width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-panel); padding: 10px 14px; }
+.field:focus { border-color: var(--color-focus); }
+.eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--color-mute); }
+
+/* ---- buttons: primary / secondary / danger. 44px minimum height everywhere. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px;
+  font-weight: 650; border: 1px solid transparent; cursor: pointer; touch-action: manipulation; transition: transform .08s, background .15s, border-color .15s; }
+.btn:active:not(:disabled) { transform: scale(.98); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-primary { background: var(--color-amber); color: #1b1200; box-shadow: 0 10px 24px -12px rgba(255,176,46,.7); }
+.btn-primary:hover:not(:disabled) { background: #ffbf55; }
+.btn-secondary { background: var(--color-panel-2); border-color: var(--color-line); color: var(--color-text); }
+.btn-secondary:hover:not(:disabled) { border-color: #4a5f8c; }
+.btn-danger { background: var(--color-bad); color: #2a0707; }
+.btn-danger-ghost { background: transparent; border-color: rgba(255,122,122,.55); color: var(--color-bad); }
+.btn-danger-ghost:hover:not(:disabled) { background: rgba(255,122,122,.1); }
+.btn-ok { background: var(--color-ok); color: #022a25; }
+.btn-lg { min-height: 56px; font-size: 1.125rem; border-radius: 16px; }
+
+/* ---- status badges: colour + icon + text, never colour alone */
+.badge { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; border-radius: 999px; padding: 2px 10px 2px 8px; font-size: .75rem; font-weight: 650; line-height: 1.5; border: 1px solid transparent; }
+.badge-amber { background: rgba(255,176,46,.14); color: var(--color-amber); border-color: rgba(255,176,46,.3); }
+.badge-ok { background: rgba(52,211,190,.14); color: var(--color-ok); border-color: rgba(52,211,190,.3); }
+.badge-bad { background: rgba(255,122,122,.14); color: var(--color-bad); border-color: rgba(255,122,122,.32); }
+.badge-grey { background: rgba(169,183,207,.12); color: var(--color-mute); border-color: rgba(169,183,207,.25); }
+
+/* ---- skeletons instead of spinners */
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.skeleton { border-radius: 14px; background: linear-gradient(90deg, var(--color-panel) 25%, var(--color-panel-2) 50%, var(--color-panel) 75%); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
+
+/* ---- motion: subtle, purposeful, off for reduced-motion */
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(245,165,36,.55); } 100% { box-shadow: 0 0 0 14px rgba(245,165,36,0); } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(255,176,46,.55); } 100% { box-shadow: 0 0 0 14px rgba(255,176,46,0); } }
+@keyframes success { 0% { box-shadow: 0 0 0 0 rgba(52,211,190,.5); } 100% { box-shadow: 0 0 0 22px rgba(52,211,190,0); } }
 .rise { animation: rise .35s ease-out both; }
 .pulse { animation: pulse-ring 1.8s ease-out infinite; }
-@media (prefers-reduced-motion: reduce) { .rise, .pulse { animation: none; } }
+.success-pulse { animation: success 1.2s ease-out 1; }
+@media (prefers-reduced-motion: reduce) {
+  .rise, .pulse, .success-pulse, .skeleton { animation: none; }
+  .btn { transition: none; }
+  .ring-progress { transition: none !important; }
+}
+
+/* ---- map: keep the library's controls readable on the dark UI */
+.maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
+.maplibregl-popup-content { border-radius: 12px !important; padding: 10px 14px !important; }

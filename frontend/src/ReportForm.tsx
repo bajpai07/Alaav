@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { ApiError, getShelters, newKey, submitStructured, submitText, type Relationship, type Shelter } from './api'
 import MapPicker, { type Pin } from './MapPicker'
+import { Icon, Notice } from './ui'
 
 function Stepper({ label, hint, value, onChange }: { label: string; hint: string; value: number; onChange: (n: number) => void }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-line bg-panel px-4 py-3">
+    <div className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition-colors ${value > 0 ? 'border-amber/50 bg-panel-2' : 'border-line bg-panel'}`}>
       <div>
-        <div className="font-semibold">{label}</div>
-        <div className="text-xs text-mute">{hint}</div>
+        <div className="text-lg font-semibold leading-tight">{label}</div>
+        <div className="text-sm text-mute">{hint}</div>
       </div>
       <div className="flex items-center gap-3">
         <button
@@ -15,21 +16,31 @@ function Stepper({ label, hint, value, onChange }: { label: string; hint: string
           aria-label={`fewer ${label}`}
           disabled={value <= 0}
           onClick={() => onChange(value - 1)}
-          className="h-11 w-11 touch-manipulation rounded-full border border-line bg-panel-2 text-2xl leading-none disabled:opacity-30 active:scale-95"
+          className="flex h-12 w-12 touch-manipulation items-center justify-center rounded-full border border-line-soft bg-panel-2 text-text hover:border-mute disabled:border-line-soft disabled:bg-transparent disabled:text-line active:scale-95"
         >
-          −
+          <Icon name="minus" className="h-5 w-5" />
         </button>
-        <span className="w-6 text-center text-xl font-bold tabular-nums" aria-live="polite">{value}</span>
+        <span className="num w-8 text-center text-3xl font-bold" aria-live="polite">{value}</span>
         <button
           type="button"
           aria-label={`more ${label}`}
           disabled={value >= 20}
           onClick={() => onChange(value + 1)}
-          className="h-11 w-11 touch-manipulation rounded-full border border-amber bg-amber text-2xl leading-none text-ink disabled:opacity-30 active:scale-95"
+          className="flex h-12 w-12 touch-manipulation items-center justify-center rounded-full bg-amber text-[#1b1200] shadow-md shadow-amber/20 hover:bg-[#ffbf55] disabled:opacity-30 active:scale-95"
         >
-          +
+          <Icon name="plus" className="h-5 w-5" />
         </button>
       </div>
+    </div>
+  )
+}
+
+function StepHead({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="num flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber text-sm font-extrabold text-[#1b1200]" aria-hidden="true">{n}</span>
+      <h2 className="text-lg font-bold">{title}</h2>
+      {children && <div className="ml-auto">{children}</div>}
     </div>
   )
 }
@@ -107,27 +118,26 @@ export default function ReportForm({ onCreated }: { onCreated: (id: string) => v
   }
 
   return (
-    <div className="rise space-y-5">
+    <div className="rise space-y-7">
       <header>
-        <h1 className="text-2xl font-bold">Report people sleeping outside</h1>
-        <p className="mt-1 text-sm text-mute">
+        <h1 className="text-3xl font-extrabold leading-tight">Report people sleeping outside</h1>
+        <p className="mt-2 text-base text-mute">
           Tell us how many people and where. We find an eligible shelter and ask it to confirm a bed. No names, no photos.
         </p>
       </header>
 
       {!useText && (
-        <section className="space-y-2" aria-label="Who is outside">
+        <section className="space-y-3" aria-label="Who is outside">
+          <StepHead n={1} title="Who is outside?" />
           <Stepper label="Men" hint="adult men" value={men} onChange={setMen} />
           <Stepper label="Women" hint="adult women" value={women} onChange={setWomen} />
           <Stepper label="Children" hint="under 18" value={children} onChange={setChildren} />
           {childrenAlone && (
-            <p className="rounded-lg border border-amber-dim bg-amber/10 px-3 py-2 text-sm text-amber">
-              Children with no adult are always passed to a human reviewer, not auto-placed.
-            </p>
+            <Notice tone="amber" icon="info">Children with no adult are always passed to a human reviewer, not auto-placed.</Notice>
           )}
           {mixed && (
-            <fieldset className="rounded-xl border border-line bg-panel px-4 py-3">
-              <legend className="px-1 text-sm text-mute">Are the men and the women/children one family?</legend>
+            <fieldset className="rounded-2xl border border-line bg-panel px-4 py-3">
+              <legend className="px-1 text-sm font-semibold">Are the men and the women/children one family?</legend>
               <div className="mt-1 grid grid-cols-3 gap-2">
                 {REL.map((o) => (
                   <button
@@ -135,57 +145,69 @@ export default function ReportForm({ onCreated }: { onCreated: (id: string) => v
                     type="button"
                     aria-pressed={rel === o.v}
                     onClick={() => setRel(o.v)}
-                    className={`rounded-lg border px-2 py-2 text-sm ${rel === o.v ? 'border-amber bg-amber text-ink font-semibold' : 'border-line bg-panel-2'}`}
+                    className={`min-h-11 touch-manipulation rounded-xl border px-2 text-sm ${rel === o.v ? 'border-amber bg-amber font-bold text-[#1b1200]' : 'border-line bg-panel-2 hover:border-mute'}`}
                   >
                     {o.t}
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-mute">If unsure, a human checks before any bed is held.</p>
+              <p className="mt-2 text-sm text-mute">If unsure, a human checks before any bed is held.</p>
             </fieldset>
           )}
-          <label className="flex items-center justify-between rounded-xl border border-line bg-panel px-4 py-3">
-            <span>
-              <span className="block font-semibold">Someone needs medical help</span>
-              <span className="text-xs text-mute">Sent to a human; call emergency services if urgent.</span>
+          <label className={`flex min-h-16 cursor-pointer items-center justify-between gap-4 rounded-2xl border-2 px-4 py-3 transition-colors ${medical ? 'border-bad bg-bad/10' : 'border-line bg-panel hover:border-mute'}`}>
+            <span className="flex items-start gap-3">
+              <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${medical ? 'bg-bad text-[#2a0707]' : 'bg-panel-2 text-mute'}`}><Icon name="medical" className="h-4 w-4" /></span>
+              <span>
+                <span className="block text-lg font-semibold leading-tight">Someone needs medical help</span>
+                <span className="text-sm text-mute">Sent to a human; call emergency services if urgent.</span>
+              </span>
             </span>
-            <input type="checkbox" checked={medical} onChange={(e) => setMedical(e.target.checked)} className="h-6 w-6 accent-amber" />
+            <input type="checkbox" checked={medical} onChange={(e) => setMedical(e.target.checked)} className="peer sr-only" />
+            <span aria-hidden="true" className={`relative h-8 w-14 shrink-0 rounded-full border transition-colors peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${medical ? 'border-bad bg-bad' : 'border-line bg-panel-2'}`}>
+              <span className={`absolute top-1 h-6 w-6 rounded-full bg-white transition-all ${medical ? 'left-7' : 'left-1'}`} />
+            </span>
           </label>
         </section>
       )}
 
-      <section className="space-y-2" aria-label="Location">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Where are they?</h2>
-          <button type="button" onClick={locate} className="rounded-lg border border-line bg-panel-2 px-3 py-2 text-sm active:scale-95">
-            Use my GPS
+      <section className="space-y-3" aria-label="Location">
+        <StepHead n={useText ? 1 : 2} title="Where are they?">
+          <button type="button" onClick={locate} className="btn btn-secondary text-sm">
+            <Icon name="gps" /> Use my GPS
           </button>
+        </StepHead>
+        <MapPicker pin={pin} onPin={(p) => { setPin(p); setGpsMsg('Tap the map again to move it.') }} shelters={shelters} />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-mute" aria-label="Map legend">
+          <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3.5 w-3.5 rounded-full border-2 border-white bg-amber" /> Your pin</span>
+          <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-full bg-ok" /> Synthetic demo shelter</span>
         </div>
-        <MapPicker pin={pin} onPin={(p) => { setPin(p); setGpsMsg('Pin placed. Tap again to move it.') }} shelters={shelters} />
-        <p className="text-xs text-mute" aria-live="polite">
-          {gpsMsg || 'Tap the map to drop a pin. Green dots are synthetic demo shelters.'}
-        </p>
+        {pin ? (
+          <Notice tone="ok" icon="check" role="status"><b>Pin dropped.</b> {gpsMsg || 'Tap the map again to move it.'}</Notice>
+        ) : (
+          <p className="text-sm text-mute" aria-live="polite">{gpsMsg || 'Tap the map to drop a pin where the people are.'}</p>
+        )}
         <input
           value={landmark}
           onChange={(e) => setLandmark(e.target.value)}
           maxLength={80}
-          placeholder="Landmark (optional label, e.g. near metro gate 2)"
-          className="w-full rounded-xl border border-line bg-panel px-4 py-3 text-sm placeholder:text-mute"
+          placeholder="Landmark (optional), e.g. metro gate 2"
+          aria-label="Landmark (optional)"
+          className="field text-base"
         />
       </section>
 
-      <section className="rounded-xl border border-line bg-panel">
+      <section className="rounded-2xl border border-dashed border-line bg-transparent">
         <button
           type="button"
           onClick={() => { setUseText(!useText); setAiMsg('') }}
           aria-expanded={useText}
-          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+          className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left"
         >
           <span>
-            <span className="block font-semibold">Describe in Hindi / Hinglish (optional)</span>
-            <span className="text-xs text-mute">AI reading is currently unavailable, so this goes to a human reviewer. The form is the reliable way.</span>
+            <span className="block text-base font-semibold text-mute">Describe in Hindi / Hinglish (optional)</span>
+            <span className="text-sm text-mute">AI reading is currently unavailable, so this goes to a human reviewer. The form is the reliable way.</span>
           </span>
-          <span className="shrink-0 font-semibold text-amber">{useText ? 'Use form' : 'Try'}</span>
+          <span className="shrink-0 rounded-lg border border-line px-3 py-1.5 text-sm font-semibold text-text">{useText ? 'Use form' : 'Try'}</span>
         </button>
         {useText && (
           <div className="space-y-2 px-4 pb-4">
@@ -195,25 +217,26 @@ export default function ReportForm({ onCreated }: { onCreated: (id: string) => v
               maxLength={600}
               rows={4}
               lang="hi"
+              aria-label="Describe the situation in Hindi or Hinglish"
               placeholder="जैसे: मेट्रो के पास 2 औरतें और 3 बच्चे सड़क पर सो रहे हैं"
-              className="w-full rounded-xl border border-line bg-panel-2 px-3 py-2 text-sm placeholder:text-mute"
+              className="field text-base"
             />
-            <p className="text-xs text-mute">The AI only reads the numbers. Matching and bed holds are done by fixed rules. Location still comes from the pin.</p>
+            <p className="text-sm text-mute">The AI only reads the numbers. Matching and bed holds are done by fixed rules. Location still comes from the pin.</p>
           </div>
         )}
-        {aiMsg && <p role="alert" className="mx-4 mb-4 rounded-lg border border-bad/50 bg-bad/10 px-3 py-2 text-sm text-bad">{aiMsg}</p>}
+        {aiMsg && <div className="mx-4 mb-4"><Notice tone="bad" icon="alert" role="alert">{aiMsg}</Notice></div>}
       </section>
 
-      {err && <p role="alert" className="rounded-lg border border-bad/50 bg-bad/10 px-3 py-2 text-sm text-bad">{err}</p>}
-
-      <button
-        type="button"
-        onClick={submit}
-        disabled={busy}
-        className="w-full rounded-2xl bg-amber px-4 py-4 text-lg font-bold text-ink shadow-lg shadow-amber/20 active:scale-[.98] disabled:opacity-60"
-      >
-        {busy ? 'Sending…' : 'Find a shelter'}
-      </button>
+      <section className="space-y-3" aria-label="Send">
+        <StepHead n={useText ? 2 : 3} title="Send" />
+        {!useText && (
+          <p className="text-sm text-mute"><span className="num font-semibold text-text">{total}</span> {total === 1 ? 'person' : 'people'} · {pin ? 'pin dropped' : 'no pin yet'}</p>
+        )}
+        {err && <Notice tone="bad" icon="alert" role="alert">{err}</Notice>}
+        <button type="button" onClick={submit} disabled={busy} className="btn btn-primary btn-lg w-full">
+          {busy ? 'Sending…' : 'Find a shelter'}
+        </button>
+      </section>
     </div>
   )
 }

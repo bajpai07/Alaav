@@ -20,7 +20,7 @@ const find = (frag: string) => run?.results.find((r) => r.test.includes(frag))
 function Card({ title, claim, row, children }: { title: string; claim: string; row?: TestRow; children?: React.ReactNode }) {
   const ok = row?.outcome === 'passed'
   return (
-    <article className="rounded-2xl border border-line bg-panel p-4">
+    <article className="card p-4">
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold">{title}</h3>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${!row ? 'bg-line text-mute' : ok ? 'bg-ok/15 text-ok' : 'bg-bad/15 text-bad'}`}>
@@ -29,7 +29,7 @@ function Card({ title, claim, row, children }: { title: string; claim: string; r
       </div>
       <p className="mt-1 text-xs text-mute">{claim}</p>
       <div className="mt-3 text-sm">{row ? children : 'This test is not in the results file.'}</div>
-      {row && <p className="mt-3 break-all text-[10px] text-mute">{row.test}</p>}
+      {row && <p className="mt-3 break-all text-xs text-mute">{row.test}</p>}
     </article>
   )
 }
@@ -51,7 +51,7 @@ export default function Evidence() {
   const checks = Array.isArray(smokeChecks) ? (smokeChecks as { check?: string; ok?: boolean }[]).filter((x) => x.check) : []
   return (
     <div className="space-y-5">
-      <section className="rounded-2xl border border-line bg-panel p-4">
+      <section className="card p-4">
         <h2 className="text-lg font-bold">Last full backend test run</h2>
         <div className="mt-2 flex flex-wrap items-baseline gap-x-6 gap-y-1">
           <span className="text-3xl font-extrabold text-ok">{run.counts.passed} <span className="text-base font-semibold">passed</span></span>
@@ -62,7 +62,7 @@ export default function Evidence() {
           Items left in the test table after the run: {run.table_state.items_left_after_run}. Integration, unit and concurrency tests included.
         </p>
         {failed.length > 0 && (
-          <div className="mt-3 rounded-lg border border-bad/40 bg-bad/10 p-3 text-xs text-bad">
+          <div className="mt-3 rounded-xl border border-bad/40 bg-bad/10 p-3 text-sm text-bad">
             <p className="font-semibold">This run was NOT clean: {failed.length} test{failed.length === 1 ? '' : 's'} failed or errored.</p>
             <ul className="mt-1 list-disc space-y-1 pl-5">
               {failed.map((f) => {
@@ -102,7 +102,7 @@ export default function Evidence() {
         <Card title="Re-route cap enforced in the transaction" claim="The 4th decline escalates to a human inside the same write." row={cap}>
           <Kv k="(reroutes, case status) after each decline" v={JSON.stringify(ev(cap).reroutes_and_status_after_each_decline)} />
         </Card>
-        <article className="rounded-2xl border border-line bg-panel p-4">
+        <article className="card p-4">
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-semibold">Deployed smoke test</h3>
             <span className="rounded-full bg-line px-2 py-0.5 text-xs text-mute">{smoke ? 'file found' : 'no data'}</span>
@@ -116,7 +116,7 @@ export default function Evidence() {
             </div>
           ) : <p className="mt-3 text-sm">smoke-latest.json missing.</p>}
         </article>
-        <article className="rounded-2xl border border-amber-dim bg-amber/5 p-4">
+        <article className="rounded-2xl border border-amber/40 bg-amber/5 p-4">
           <h3 className="font-semibold text-amber">Not measured yet</h3>
           <p className="mt-2 text-sm text-slate-200">
             Hindi/Hinglish extraction accuracy: no results file exists. Amazon Bedrock is not authorized for this AWS account yet,

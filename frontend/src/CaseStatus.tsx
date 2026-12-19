@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ApiError, getCase, getShelters, type CaseDetail, type CaseEvent } from './api'
+import { shortName } from './fmt'
+import { Badge, CountdownRing, Icon, Notice, Skeleton, StateBadge, SyntheticTag } from './ui'
 
 const DONE = new Set(['RESOLVED', 'FAILED', 'CANCELLED'])
 
@@ -30,8 +32,11 @@ function buildSteps(d: CaseDetail, name: (id?: string | null) => string): Step[]
   return steps
 }
 
-const TONE: Record<Step['tone'], string> = {
-  info: 'bg-amber', ok: 'bg-ok', bad: 'bg-bad', warn: 'bg-amber',
+const TONE: Record<Step['tone'], { dot: string; icon: string }> = {
+  info: { dot: 'bg-amber/15 text-amber border-amber/50', icon: 'hourglass' },
+  ok: { dot: 'bg-ok/15 text-ok border-ok/50', icon: 'check' },
+  bad: { dot: 'bg-bad/15 text-bad border-bad/50', icon: 'x' },
+  warn: { dot: 'bg-amber/15 text-amber border-amber/50', icon: 'person' },
 }
 
 function countdown(expires: number, now: number) {
@@ -76,14 +81,26 @@ export default function CaseStatus({ caseId, onNew }: { caseId: string; onNew: (
     return () => window.clearInterval(t)
   }, [])
 
-  const name = (id?: string | null) => (id && names[id]) || 'the shelter'
+  const name = (id?: string | null) => (id && names[id] && shortName(names[id])) || 'the shelter'
   const steps = useMemo(() => (d ? buildSteps(d, name) : []), [d, names]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!d) {
     return (
-      <div className="rise space-y-3">
-        <p className="text-mute">{err || 'Loading your case…'}</p>
-        {err && <button onClick={onNew} className="rounded-lg border border-line px-3 py-2 text-sm">Start a new report</button>}
+      <div className="rise space-y-4" aria-busy="true">
+        {err ? (
+          <>
+            <h1 className="text-2xl font-extrabold">We could not load this case</h1>
+            <Notice tone="bad" icon="alert" role="alert">{err}</Notice>
+            <button onClick={onNew} className="btn btn-secondary">Start a new report</button>
+          </>
+        ) : (
+          <>
+            <p className="sr-only">Loading your case…</p>
+            <Skeleton className="h-60" />
+            <Skeleton className="h-20" />
+            <Skeleton className="h-40" />
+          </>
+        )}
       </div>
     )
   }
@@ -92,69 +109,123 @@ export default function CaseStatus({ caseId, onNew }: { caseId: string; onNew: (
   const review = d.case.status === 'NEEDS_REVIEW'
   const aiFailed = d.extraction && !d.extraction.ok
   const dist = hold ? d.plan?.ranked.find((r) => r.shelter_id === hold.shelter_id)?.distance_km : undefined
+  const held = hold?.state === 'HELD' && !review
+  const confirmed = hold?.state === 'CONFIRMED' && !review
+  const arrived = !review && (d.case.status === 'RESOLVED' || hold?.state === 'ARRIVED')
+  const created = hold ? [...d.events].reverse().find((e) => e.type === 'HOLD_CREATED' && e.shelter_id === hold.shelter_id)?.at : undefined
+  const total = created && hold && hold.expires_at > created ? Math.min(900, hold.expires_at - created) : 120
+  const left = hold ? Math.max(0, hold.expires_at - now) : 0
+  const used = Math.min(d.case.reroutes, 3)
 
-  let head: { title: string; sub: string; tone: string }
-  if (review) head = { title: 'A human will review this case', sub: 'No bed has been held automatically. A control-room volunteer will take over.', tone: 'border-amber text-amber' }
-  else if (d.case.status === 'RESOLVED' || hold?.state === 'ARRIVED') head = { title: 'They have arrived', sub: 'Case closed.', tone: 'border-ok text-ok' }
-  else if (hold?.state === 'CONFIRMED') head = { title: `${name(hold.shelter_id)} is expecting them`, sub: `${hold.beds} bed${hold.beds > 1 ? 's' : ''} confirmed.`, tone: 'border-ok text-ok' }
-  else if (hold?.state === 'HELD') head = { title: `Beds held at ${name(hold.shelter_id)}`, sub: countdown(hold.expires_at, now), tone: 'border-amber text-amber' }
-  else if (['FAILED', 'CANCELLED'].includes(d.case.status)) head = { title: 'This case was closed', sub: 'Start a new report if people are still outside.', tone: 'border-bad text-bad' }
-  else head = { title: 'Finding a shelter…', sub: 'Checking eligibility and free beds.', tone: 'border-amber text-amber' }
+  let head: { title: string; sub: string; tone: 'amber' | 'ok' | 'bad' }
+  if (review) head = { title: 'A human will review this case', sub: 'No bed has been held automatically. A control-room volunteer will take over.', tone: 'amber' }
+  else if (arrived) head = { title: 'They have arrived', sub: 'Case closed.', tone: 'ok' }
+  else if (confirmed) head = { title: `${name(hold!.shelter_id)} is expecting them`, sub: `${hold!.beds} bed${hold!.beds > 1 ? 's' : ''} confirmed.`, tone: 'ok' }
+  else if (held) head = { title: `Beds held at ${name(hold!.shelter_id)}`, sub: countdown(hold!.expires_at, now), tone: 'amber' }
+  else if (['FAILED', 'CANCELLED'].includes(d.case.status)) head = { title: 'This case was closed', sub: 'Start a new report if people are still outside.', tone: 'bad' }
+  else head = { title: 'Finding a shelter…', sub: 'Checking eligibility and free beds.', tone: 'amber' }
+
+  const border = { amber: 'border-amber/60', ok: 'border-ok/60', bad: 'border-bad/60' }[head.tone]
+  const glow = { amber: 'shadow-[0_0_60px_-30px_rgba(255,176,46,.55)]', ok: 'shadow-[0_0_60px_-28px_rgba(52,211,190,.6)]', bad: '' }[head.tone]
+  const stateKey = review ? 'NEEDS_REVIEW' : arrived ? 'ARRIVED' : confirmed ? 'CONFIRMED' : held ? 'HELD' : d.case.status
 
   return (
-    <div className="rise space-y-5">
-      <div className={`rounded-2xl border-2 bg-panel p-5 ${head.tone}`}>
-        <div className="text-xs uppercase tracking-widest text-mute">Case {d.case.case_id.slice(-8)}</div>
-        <h1 className="mt-1 text-2xl font-bold">{head.title}</h1>
-        <p className="mt-1 text-sm text-slate-200">{head.sub}</p>
+    <div className="rise space-y-6">
+      <section className={`card border-2 p-5 sm:p-6 ${border} ${glow}`} aria-label="Status">
+        <div className="flex items-center justify-between gap-3">
+          <span className="eyebrow">Case {d.case.case_id.slice(-8)}</span>
+          <StateBadge state={stateKey} />
+        </div>
+        <h1 className="mt-3 text-3xl font-extrabold leading-tight">{head.title}</h1>
+        <p className="mt-2 text-base text-slate-200">{head.sub}</p>
+
         {hold && !review && (
-          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-lg bg-panel-2 p-3">
-              <dt className="text-xs text-mute">Shelter</dt>
-              <dd className="font-semibold text-slate-100">{name(hold.shelter_id)}</dd>
-            </div>
-            <div className="rounded-lg bg-panel-2 p-3">
-              <dt className="text-xs text-mute">Distance (approx. straight-line)</dt>
-              <dd className="font-semibold text-slate-100">{dist !== undefined ? `${dist.toFixed(1)} km` : 'n/a'}</dd>
-            </div>
-          </dl>
+          <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+            {held ? <CountdownRing left={left} total={total} />
+              : (
+                <div className={`success-pulse flex h-36 w-36 shrink-0 items-center justify-center rounded-full border-[9px] ${confirmed || arrived ? 'border-ok text-ok' : 'border-line text-mute'}`} aria-hidden="true">
+                  <Icon name="check" className="h-14 w-14" />
+                </div>
+              )}
+            <dl className="grid w-full flex-1 grid-cols-2 gap-3">
+              <div className="card-soft col-span-2 p-3">
+                <dt className="text-sm text-mute">Shelter</dt>
+                <dd className="text-lg font-bold leading-snug">{name(hold.shelter_id)}<SyntheticTag /></dd>
+              </div>
+              <div className="card-soft p-3">
+                <dt className="text-sm text-mute">Distance</dt>
+                <dd className="num text-lg font-bold">{dist !== undefined ? `${dist.toFixed(1)} km` : 'n/a'}</dd>
+                <dd className="text-xs text-mute">approx. straight-line</dd>
+              </div>
+              <div className="card-soft p-3">
+                <dt className="text-sm text-mute">Beds</dt>
+                <dd className="num text-lg font-bold">{hold.beds}</dd>
+                <dd className="text-xs text-mute">{confirmed || arrived ? 'confirmed' : 'held for you'}</dd>
+              </div>
+            </dl>
+          </div>
         )}
-        {review && d.plan?.review_reasons?.length ? (
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-200">
-            {d.plan.review_reasons.map((r) => <li key={r.code}>{r.text}</li>)}
-          </ul>
-        ) : null}
-      </div>
+
+        {review && (
+          <div className="mt-5 space-y-3">
+            {d.plan?.review_reasons?.length ? (
+              <div className="card-soft p-4">
+                <div className="text-sm font-semibold text-mute">Why a person needs to look</div>
+                <ul className="mt-2 space-y-1.5 text-base">
+                  {d.plan.review_reasons.map((r) => <li key={r.code} className="flex gap-2"><Icon name="person" className="mt-1 h-4 w-4 text-amber" />{r.text}</li>)}
+                </ul>
+              </div>
+            ) : null}
+            <p className="text-sm text-mute">You do not need to do anything else. Keep this page open: it updates every 5 seconds.</p>
+          </div>
+        )}
+      </section>
 
       {aiFailed && (
-        <p role="alert" className="rounded-lg border border-bad/50 bg-bad/10 px-3 py-2 text-sm text-bad">
+        <Notice tone="bad" icon="alert" role="alert">
           AI is unavailable right now, so this written report could not be read. A human will review it. Next time please use the form.
-        </p>
+        </Notice>
       )}
 
       {d.plan?.explanation && !review && (
-        <p className="rounded-xl border border-line bg-panel px-4 py-3 text-sm text-mute">
-          <span className="font-semibold text-slate-200">Why this shelter: </span>{d.plan.explanation}
-        </p>
+        <section className="card p-4" aria-label="Why this shelter">
+          <h2 className="text-base font-bold">Why this shelter</h2>
+          <p className="mt-1 text-base leading-relaxed text-mute">{d.plan.explanation}</p>
+        </section>
       )}
 
       <section aria-label="Timeline">
-        <h2 className="mb-3 font-semibold">What is happening</h2>
-        <ol className="relative space-y-4 border-l border-line pl-5">
-          {steps.map((s) => (
-            <li key={s.key} className="rise relative">
-              <span className={`absolute -left-[27px] top-1.5 h-3 w-3 rounded-full ring-4 ring-ink ${TONE[s.tone]}`} />
-              <div className="text-sm">{s.title}</div>
-              <div className="text-xs text-mute">{timeLabel(s.at)}</div>
-            </li>
-          ))}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold">What is happening</h2>
+          {d.case.reroutes > 0 && (
+            <Badge tone={used >= 3 ? 'bad' : 'amber'} icon="reroute">
+              <span className="num">{used} of 3</span> re-routes used{d.case.reroutes > 3 ? ' · cap reached' : ''}
+            </Badge>
+          )}
+        </div>
+        <ol className="relative">
+          {steps.map((s, i) => {
+            const t = TONE[s.tone]
+            return (
+              <li key={s.key} className="rise relative flex gap-4 pb-5 last:pb-0">
+                {i < steps.length - 1 && <span className="absolute left-[15px] top-8 h-[calc(100%-1.5rem)] w-px bg-line" aria-hidden="true" />}
+                <span className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${t.dot}`}><Icon name={t.icon} className="h-4 w-4" /></span>
+                <div className="pt-0.5">
+                  <div className="text-base leading-snug">{s.title}</div>
+                  <div className="num text-sm text-mute">{timeLabel(s.at)}</div>
+                </div>
+              </li>
+            )
+          })}
         </ol>
-        {d.case.reroutes > 0 && <p className="mt-3 text-xs text-mute">Re-routed {Math.min(d.case.reroutes, 3)} time{Math.min(d.case.reroutes, 3) > 1 ? 's' : ''} (max 3, then a human takes over{d.case.reroutes > 3 ? '; cap reached' : ''}).</p>}
+        {d.case.reroutes > 0 && (
+          <p className="mt-4 text-sm text-mute">Re-routed {used} time{used > 1 ? 's' : ''} (max 3, then a human takes over{d.case.reroutes > 3 ? '; cap reached' : ''}).</p>
+        )}
       </section>
 
-      {err && <p className="text-xs text-mute">Connection problem, retrying… ({err})</p>}
-      <p className="text-xs text-mute">Updates every 5 seconds.</p>
-      <button onClick={onNew} className="w-full rounded-2xl border border-line bg-panel px-4 py-3 font-semibold active:scale-[.98]">
+      {err && <p className="text-sm text-mute">Connection problem, retrying… ({err})</p>}
+      <p className="text-sm text-mute">Updates every 5 seconds.</p>
+      <button onClick={onNew} className="btn btn-secondary w-full">
         New report
       </button>
     </div>

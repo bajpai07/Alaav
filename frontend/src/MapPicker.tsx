@@ -27,7 +27,7 @@ const STYLE: maplibregl.StyleSpecification = {
   },
   layers: [{ id: 'osm', type: 'raster', source: 'osm',
     // dark look on the TILES only (an inverted canvas would also recolour our own lines)
-    paint: { 'raster-brightness-min': 0.9, 'raster-brightness-max': 0.12, 'raster-hue-rotate': 200, 'raster-saturation': -0.4 } }],
+    paint: { 'raster-brightness-min': 0.9, 'raster-brightness-max': 0.2, 'raster-hue-rotate': 205, 'raster-saturation': -0.85, 'raster-contrast': -0.3 } }],
 }
 
 export default function MapPicker({
@@ -67,7 +67,7 @@ export default function MapPicker({
       const d = document.createElement('div')
       d.title = `${s.name} (synthetic)`
       d.style.cssText =
-        'width:10px;height:10px;border-radius:50%;background:#3ecf8e;border:2px solid #0b1220;box-shadow:0 0 0 1px #3ecf8e88'
+        'width:12px;height:12px;border-radius:50%;background:#34d3be;border:2px solid #0a0f1c;box-shadow:0 0 0 1px #34d3be99'
       return new maplibregl.Marker({ element: d }).setLngLat([s.lng, s.lat]).addTo(m)
     })
     return () => ms.forEach((x) => x.remove())
@@ -82,7 +82,7 @@ export default function MapPicker({
       const d = document.createElement('div')
       d.className = 'pulse'
       d.style.cssText =
-        'width:22px;height:22px;border-radius:50%;background:#f5a524;border:3px solid #0b1220;box-shadow:0 0 0 2px #f5a524'
+        'width:28px;height:28px;border-radius:50%;background:#ffb02e;border:4px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.6)'
       marker.current = new maplibregl.Marker({ element: d }).setLngLat([pin.lng, pin.lat]).addTo(m)
       m.easeTo({ center: [pin.lng, pin.lat], zoom: Math.max(m.getZoom(), 13), duration: 500 })
     }
@@ -91,7 +91,7 @@ export default function MapPicker({
   return (
     <div
       ref={el}
-      className="h-64 w-full overflow-hidden rounded-xl border border-line"
+      className="h-72 w-full overflow-hidden rounded-2xl border border-line sm:h-80"
       role="application"
       aria-label="Map: tap to drop a pin where the people are"
     />

@@ -3,6 +3,8 @@ import {
   ApiError, DECLINE_REASONS, acceptHold, declineHold, getInbox, getShelters,
   type Inbox, type InboxHold, type Shelter,
 } from './api'
+import { mmss } from './fmt'
+import { Badge, Icon, Notice, Skeleton, SyntheticTag } from './ui'
 
 const SESSION_KEY = 'alaav-shelter-session' // demo PIN kept in sessionStorage only; NOT production auth
 
@@ -66,41 +68,40 @@ function Login({ onIn }: { onIn: (sid: string, pin: string) => void }) {
   }
 
   return (
-    <form onSubmit={go} className="rise space-y-5">
+    <form onSubmit={go} className="rise card space-y-5 p-6">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber/15 text-amber"><Icon name="home" className="h-6 w-6" /></div>
       <header>
-        <h1 className="text-2xl font-bold">Shelter sign-in</h1>
-        <p className="mt-1 text-sm text-mute">Choose your shelter and enter its PIN to see incoming bed requests.</p>
+        <h1 className="text-2xl font-extrabold">Shelter sign-in</h1>
+        <p className="mt-1 text-base text-mute">Choose your shelter and enter its PIN to see incoming bed requests.</p>
       </header>
       {loadErr ? (
-        <div role="alert" className="rounded-lg border border-bad/50 bg-bad/10 p-3 text-sm text-bad">
-          Could not load shelters: {loadErr}{' '}
-          <button type="button" onClick={load} className="underline">Retry</button>
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-bad/45 bg-bad/10 p-3 text-sm text-bad">
+          <span>Could not load shelters: {loadErr}</span>
+          <button type="button" onClick={load} className="btn btn-secondary text-sm">Retry</button>
         </div>
       ) : !list ? (
-        <div className="h-12 animate-pulse rounded-xl bg-panel" aria-label="Loading shelters" />
+        <Skeleton className="h-12" />
       ) : (
         <label className="block">
-          <span className="text-sm text-mute">Shelter</span>
-          <select value={sid} onChange={(e) => setSid(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-3">
+          <span className="text-sm font-semibold">Shelter</span>
+          <select value={sid} onChange={(e) => setSid(e.target.value)} className="field mt-1">
             <option value="">Select a shelter…</option>
             {list.map((s) => <option key={s.shelter_id} value={s.shelter_id}>{s.name}</option>)}
           </select>
         </label>
       )}
       <label className="block">
-        <span className="text-sm text-mute">PIN</span>
+        <span className="text-sm font-semibold">PIN</span>
         <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
           inputMode="numeric" autoComplete="off" type="password" placeholder="4-digit demo PIN"
-          className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-3 tracking-widest" />
+          className="field mt-1 tracking-widest" />
       </label>
-      <p className="rounded-lg border border-amber-dim bg-amber/10 px-3 py-2 text-xs text-amber">
-        DEMO ONLY, NOT PRODUCTION AUTH. These PINs are published seed data (see the repo). The PIN is checked on the server.
-      </p>
-      {err && <p role="alert" className="rounded-lg border border-bad/50 bg-bad/10 px-3 py-2 text-sm text-bad">{err}</p>}
-      {locked && <p className="text-sm text-amber">Try again in {Math.ceil((lockUntil - now) / 1000)} s.</p>}
-      <button disabled={!sid || !pin || busy || locked}
-        className="w-full rounded-2xl bg-amber px-4 py-4 text-lg font-bold text-ink disabled:opacity-50 active:scale-[.98]">
+      <Notice tone="amber" icon="alert">
+        <b>DEMO ONLY, NOT PRODUCTION AUTH.</b> These PINs are published seed data (see the repo). The PIN is checked on the server.
+      </Notice>
+      {err && <Notice tone="bad" icon="alert" role="alert">{err}</Notice>}
+      {locked && <p className="text-sm text-amber">Try again in <span className="num">{Math.ceil((lockUntil - now) / 1000)}</span> s.</p>}
+      <button disabled={!sid || !pin || busy || locked} className="btn btn-primary btn-lg w-full">
         {busy ? 'Checking…' : locked ? 'Locked' : 'Sign in'}
       </button>
     </form>
@@ -109,16 +110,16 @@ function Login({ onIn }: { onIn: (sid: string, pin: string) => void }) {
 
 // ------------------------------------------------------------------ capacity
 function Capacity({ s }: { s: Inbox['shelter'] }) {
-  const cells: [string, number, string][] = [
-    ['Available', s.available, 'text-ok'], ['Held', s.held, 'text-amber'],
-    ['Occupied', s.occupied, 'text-slate-100'], ['Out of service', s.out_of_service, 'text-mute'],
+  const cells: [string, number, string, string][] = [
+    ['Available', s.available, 'text-ok', 'bg-ok'], ['Held', s.held, 'text-amber', 'bg-amber'],
+    ['Occupied', s.occupied, 'text-slate-100', 'bg-slate-400'], ['Out of service', s.out_of_service, 'text-mute', 'bg-line'],
   ]
   const pct = (n: number) => `${(n / s.capacity) * 100}%`
   return (
-    <section className="rounded-2xl border border-line bg-panel p-4" aria-label="Capacity">
-      <div className="flex items-baseline justify-between">
-        <h2 className="font-semibold">Capacity: {s.capacity} beds</h2>
-        <span className="rounded-full border border-amber-dim bg-amber/10 px-2 py-0.5 text-[11px] text-amber">occupancy simulated</span>
+    <section className="card p-4" aria-label="Capacity">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-bold">Capacity: <span className="num">{s.capacity}</span> beds</h2>
+        <Badge tone="amber" icon="info">occupancy simulated</Badge>
       </div>
       <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-panel-2" role="img"
         aria-label={`${s.available} available, ${s.held} held, ${s.occupied} occupied, ${s.out_of_service} out of service`}>
@@ -128,14 +129,15 @@ function Capacity({ s }: { s: Inbox['shelter'] }) {
         <span style={{ width: pct(s.available) }} className="bg-ok" />
       </div>
       <dl className="mt-3 grid grid-cols-4 gap-2 text-center">
-        {cells.map(([k, v, c]) => (
-          <div key={k} className="rounded-lg bg-panel-2 py-2">
-            <dd className={`text-xl font-bold tabular-nums ${c}`}>{v}</dd>
-            <dt className="text-[10px] leading-tight text-mute">{k}</dt>
+        {cells.map(([k, v, c, dot]) => (
+          <div key={k} className="card-soft px-1 py-2.5">
+            <dd className={`num text-2xl font-bold leading-none ${c}`}>{v}</dd>
+            <dt className="mt-1.5 flex items-center justify-center gap-1 text-xs leading-tight text-mute"><span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} aria-hidden="true" />{k}</dt>
           </div>
         ))}
       </dl>
-      <p className={`mt-3 text-xs ${s.invariant_ok ? 'text-ok' : 'text-bad'}`}>
+      <p className={`mt-3 flex items-start gap-2 text-sm ${s.invariant_ok ? 'text-ok' : 'text-bad'}`}>
+        <Icon name={s.invariant_ok ? 'check' : 'alert'} className="mt-0.5 h-4 w-4" />
         {s.invariant_ok
           ? 'Counts balance: available + held + occupied + out of service = capacity.'
           : 'WARNING: counts do not add up to capacity. Tell the control room.'}
@@ -153,64 +155,63 @@ function HoldCard({ h, left, onAccept, onDecline, busy }: {
   const [reason, setReason] = useState('')
   const expired = h.state === 'HELD' && (h.expired || left <= 0)
   const confirmed = h.state === 'CONFIRMED'
-  const tone = confirmed ? 'border-ok' : expired ? 'border-line opacity-70' : 'border-amber'
+  const tone = confirmed ? 'border-ok/70' : expired ? 'border-line opacity-80' : 'border-amber/70'
+  const urgent = !confirmed && !expired && left <= 30
   return (
-    <article className={`rise rounded-2xl border-2 bg-panel p-4 ${tone}`}>
+    <article className={`rise card border-2 p-4 ${tone}`}>
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-xs uppercase tracking-widest text-mute">Case {h.case_ref}</div>
-          <div className="mt-1 text-lg font-bold">{h.beds} bed{h.beds === 1 ? '' : 's'} requested</div>
+          <div className="eyebrow">Case {h.case_ref}</div>
+          <div className="mt-1 text-xl font-extrabold leading-tight sm:text-2xl"><span className="num">{h.beds}</span> bed{h.beds === 1 ? '' : 's'} requested</div>
         </div>
-        <span className={`rounded-full px-2 py-1 text-xs font-semibold ${confirmed ? 'bg-ok/15 text-ok' : expired ? 'bg-bad/15 text-bad' : 'bg-amber/15 text-amber'}`}>
-          {confirmed ? 'Confirmed' : expired ? 'Expired' : 'Waiting for you'}
-        </span>
+        {confirmed ? <Badge tone="ok" icon="check">Confirmed</Badge> : expired ? <Badge tone="grey" icon="clock">Expired</Badge> : <Badge tone="amber" icon="hourglass">Waiting for you</Badge>}
       </div>
-      <p className="mt-2 text-sm">{group(h)}</p>
-      <ul className="mt-2 space-y-1 text-xs text-mute">
+      <p className="mt-2 flex items-center gap-2 text-lg"><Icon name="person" className="h-[18px] w-[18px] text-mute" />{group(h)}</p>
+      <ul className="mt-2 space-y-1 text-sm text-mute">
         {h.distance_km !== null && <li>Approx. straight-line distance: {h.distance_km.toFixed(1)} km</li>}
         {h.relationship === 'family' && <li>Reported as one family</li>}
-        {h.medical && <li className="text-bad">Medical concern reported</li>}
+        {h.medical && <li className="flex items-center gap-1.5 font-semibold text-bad"><Icon name="medical" className="h-3.5 w-3.5" />Medical concern reported</li>}
       </ul>
       {!confirmed && (
-        <p className={`mt-3 text-sm font-semibold ${expired ? 'text-bad' : 'text-amber'}`} aria-live="off">
-          {expired ? 'This hold has expired. The beds are being released automatically.' : `Please answer: ${remaining(left)}`}
-        </p>
+        <div className={`mt-4 flex items-center gap-3 rounded-xl border px-3.5 py-3 ${expired ? 'border-line bg-panel-2' : urgent ? 'border-bad/50 bg-bad/10' : 'border-amber/40 bg-amber/10'}`} aria-live="off">
+          {!expired && <span className={`num text-3xl font-extrabold leading-none ${urgent ? 'text-bad' : 'text-amber'}`} aria-hidden="true">{mmss(left)}</span>}
+          <p className={`text-sm font-semibold leading-snug ${expired ? 'text-mute' : urgent ? 'text-bad' : 'text-amber'}`}>
+            {expired ? 'This hold has expired. The beds are being released automatically.' : `Please answer: ${remaining(left)}`}
+          </p>
+        </div>
       )}
-      {confirmed && <p className="mt-3 text-sm text-ok">You confirmed these beds. Keep them free for arrival.</p>}
+      {confirmed && <p className="mt-4 flex items-start gap-2 text-base text-ok"><Icon name="check" className="mt-1 h-4 w-4" />You confirmed these beds. Keep them free for arrival.</p>}
 
       {!confirmed && !expired && mode === 'idle' && (
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <button disabled={busy} onClick={() => setMode('decline')}
-            className="rounded-xl border border-line bg-panel-2 py-3 font-semibold active:scale-95 disabled:opacity-50">Decline</button>
-          <button disabled={busy} onClick={() => setMode('accept')}
-            className="rounded-xl bg-ok py-3 font-bold text-ink active:scale-95 disabled:opacity-50">Accept</button>
+          <button disabled={busy} onClick={() => setMode('decline')} className="btn btn-secondary btn-lg">Decline</button>
+          <button disabled={busy} onClick={() => setMode('accept')} className="btn btn-ok btn-lg">Accept</button>
         </div>
       )}
       {mode === 'accept' && h.state === 'HELD' && !expired && (
-        <div className="mt-4 space-y-3 rounded-xl bg-panel-2 p-3">
-          <p className="text-sm">Confirm {h.beds} bed{h.beds === 1 ? '' : 's'} for {group(h)}?</p>
+        <div className="card-soft mt-4 space-y-3 p-3.5">
+          <p className="text-base">Confirm {h.beds} bed{h.beds === 1 ? '' : 's'} for {group(h)}?</p>
           <div className="grid grid-cols-2 gap-3">
-            <button onClick={() => setMode('idle')} className="rounded-lg border border-line py-2">Back</button>
-            <button disabled={busy} onClick={() => onAccept(h.hold_id)} className="rounded-lg bg-ok py-2 font-bold text-ink disabled:opacity-50">
+            <button onClick={() => setMode('idle')} className="btn btn-secondary">Back</button>
+            <button disabled={busy} onClick={() => onAccept(h.hold_id)} className="btn btn-ok">
               {busy ? 'Confirming…' : 'Yes, confirm'}
             </button>
           </div>
         </div>
       )}
       {mode === 'decline' && h.state === 'HELD' && !expired && (
-        <div className="mt-4 space-y-3 rounded-xl bg-panel-2 p-3">
-          <label className="block text-sm">
+        <div className="card-soft mt-4 space-y-3 p-3.5">
+          <label className="block text-sm font-semibold">
             Reason (optional)
-            <select value={reason} onChange={(e) => setReason(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-line bg-panel px-2 py-2">
+            <select value={reason} onChange={(e) => setReason(e.target.value)} className="field mt-1 font-normal">
               <option value="">No reason given</option>
               {DECLINE_REASONS.map((r) => <option key={r.v} value={r.v}>{r.t}</option>)}
             </select>
           </label>
-          <p className="text-xs text-mute">Declining releases the beds and the system looks for another shelter.</p>
+          <p className="text-sm text-mute">Declining releases the beds and the system looks for another shelter.</p>
           <div className="grid grid-cols-2 gap-3">
-            <button onClick={() => setMode('idle')} className="rounded-lg border border-line py-2">Back</button>
-            <button disabled={busy} onClick={() => onDecline(h.hold_id, reason)} className="rounded-lg bg-bad py-2 font-bold text-ink disabled:opacity-50">
+            <button onClick={() => setMode('idle')} className="btn btn-secondary">Back</button>
+            <button disabled={busy} onClick={() => onDecline(h.hold_id, reason)} className="btn btn-danger">
               {busy ? 'Declining…' : 'Decline'}
             </button>
           </div>
@@ -273,17 +274,18 @@ function InboxView({ sid, pin, onOut }: { sid: string; pin: string; onOut: () =>
   if (fatal) {
     return (
       <div className="space-y-3">
-        <p role="alert" className="rounded-lg border border-bad/50 bg-bad/10 p-3 text-sm text-bad">{fatal}</p>
-        <button onClick={onOut} className="rounded-lg border border-line px-3 py-2">Back to sign-in</button>
+        <Notice tone="bad" icon="alert" role="alert">{fatal}</Notice>
+        <button onClick={onOut} className="btn btn-secondary">Back to sign-in</button>
       </div>
     )
   }
   if (!data) {
     return (
       <div className="space-y-3" aria-busy="true">
-        <div className="h-40 animate-pulse rounded-2xl bg-panel" />
-        <div className="h-32 animate-pulse rounded-2xl bg-panel" />
-        {err && <p role="alert" className="text-sm text-bad">{err}</p>}
+        <p className="sr-only">Loading your shelter…</p>
+        <Skeleton className="h-44" />
+        <Skeleton className="h-56" />
+        {err && <Notice tone="bad" icon="alert" role="alert">{err}</Notice>}
       </div>
     )
   }
@@ -292,17 +294,18 @@ function InboxView({ sid, pin, onOut }: { sid: string; pin: string; onOut: () =>
     <div className="rise space-y-5">
       <header className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold leading-tight">{data.shelter.name}</h1>
-          <p className="text-xs text-mute">{data.shelter.category} shelter · synthetic</p>
+          <h1 className="text-2xl font-extrabold leading-tight">{data.shelter.name}</h1>
+          <p className="mt-1 text-sm text-mute">{data.shelter.category} shelter <SyntheticTag /></p>
         </div>
-        <button onClick={onOut} className="shrink-0 rounded-lg border border-line px-3 py-2 text-sm">Sign out</button>
+        <button onClick={onOut} className="btn btn-secondary shrink-0 text-sm">Sign out</button>
       </header>
       <Capacity s={data.shelter} />
-      {msg && <p role="status" className={`rounded-lg border px-3 py-2 text-sm ${msg.ok ? 'border-ok/50 bg-ok/10 text-ok' : 'border-bad/50 bg-bad/10 text-bad'}`}>{msg.t}</p>}
+      {msg && <Notice tone={msg.ok ? 'ok' : 'bad'} icon={msg.ok ? 'check' : 'alert'} role="status">{msg.t}</Notice>}
       <section aria-label="Incoming requests" className="space-y-3">
-        <h2 className="font-semibold">Incoming requests</h2>
+        <h2 className="text-lg font-bold">Incoming requests</h2>
         {data.holds.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-mute">
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line p-8 text-center text-base text-mute">
+            <Icon name="check" className="h-6 w-6 text-ok" />
             No requests right now. New ones appear here within 5 seconds.
           </div>
         ) : (
@@ -313,8 +316,8 @@ function InboxView({ sid, pin, onOut }: { sid: string; pin: string; onOut: () =>
           ))
         )}
       </section>
-      {err && <p className="text-xs text-mute">Connection problem, retrying… ({err})</p>}
-      <p className="text-xs text-mute">Updates every 5 seconds.</p>
+      {err && <p className="text-sm text-mute">Connection problem, retrying… ({err})</p>}
+      <p className="text-sm text-mute">Updates every 5 seconds.</p>
     </div>
   )
 }
