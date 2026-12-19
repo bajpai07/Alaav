@@ -126,8 +126,17 @@ Resources:
       FunctionName: !Sub 'alaav-api-${Stage}'
       CodeUri: backend/
       Handler: handlers.api.handler
+      Environment:
+        Variables:
+          BEDROCK_MODEL_ID: global.amazon.nova-2-lite-v1:0
       Policies:
         - Statement:
+            # Extraction only (no tools). UNVERIFIED: Bedrock is currently NOT_AUTHORIZED for this account.
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.amazon.nova-2-lite-v1:0'
+                - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.nova-2-lite-v1:0'
             - Effect: Allow
               Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem,
                        dynamodb:BatchWriteItem, dynamodb:Query, dynamodb:Scan, dynamodb:ConditionCheckItem]

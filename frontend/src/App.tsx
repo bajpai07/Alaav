@@ -1,0 +1,36 @@
+import { useEffect, useState } from 'react'
+import CaseStatus from './CaseStatus'
+import ReportForm from './ReportForm'
+
+const idFromHash = () => (location.hash.startsWith('#/case/') ? decodeURIComponent(location.hash.slice(7)) : null)
+
+export default function App() {
+  const [caseId, setCaseId] = useState<string | null>(idFromHash)
+
+  useEffect(() => {
+    const f = () => setCaseId(idFromHash())
+    window.addEventListener('hashchange', f)
+    return () => window.removeEventListener('hashchange', f)
+  }, [])
+
+  const open = (id: string) => { location.hash = `#/case/${encodeURIComponent(id)}` }
+  const fresh = () => { location.hash = '' ; setCaseId(null) }
+
+  return (
+    <div className="mx-auto min-h-screen max-w-md pb-16">
+      <div role="status" className="sticky top-0 z-20 border-b border-amber-dim bg-[#2a1d06] px-4 py-2 text-center text-xs font-semibold tracking-wide text-amber">
+        Demo data: occupancy is SIMULATED
+      </div>
+      <div className="flex items-center justify-between px-4 pt-4">
+        <span className="text-lg font-extrabold tracking-[.25em] text-amber">ALAAV</span>
+        <span className="text-xs text-mute">Volunteer</span>
+      </div>
+      <main className="px-4 pt-4">
+        {caseId ? <CaseStatus key={caseId} caseId={caseId} onNew={fresh} /> : <ReportForm onCreated={open} />}
+      </main>
+      <footer className="px-4 pt-10 text-center text-[11px] leading-relaxed text-mute">
+        Shelters are synthetic. Demo PINs are not production authentication. Not an emergency service: in danger, call 112.
+      </footer>
+    </div>
+  )
+}

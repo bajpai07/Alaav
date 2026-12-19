@@ -49,3 +49,6 @@ Thumbs.db
 *.mp3
 *.webm
 *.m4a
+
+# frontend: demo-only public config is committed on purpose (no secrets)
+!frontend/.env.development

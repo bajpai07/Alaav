@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0b1220;
+  --color-panel: #121b2e;
+  --color-panel-2: #18233a;
+  --color-line: #263552;
+  --color-amber: #f5a524;
+  --color-amber-dim: #7a5412;
+  --color-ok: #3ecf8e;
+  --color-bad: #ff6b6b;
+  --color-mute: #93a1ba;
+  --font-sans: "Segoe UI", system-ui, -apple-system, "Noto Sans Devanagari", sans-serif;
+}
+
+html { background: var(--color-ink); }
+html, body, #root { min-height: 100%; }
+body {
+  margin: 0;
+  background: radial-gradient(1200px 500px at 50% -10%, #16233f 0%, var(--color-ink) 60%) no-repeat, var(--color-ink);
+  color: #e8edf7;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 2px solid var(--color-amber); outline-offset: 2px; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(245,165,36,.55); } 100% { box-shadow: 0 0 0 14px rgba(245,165,36,0); } }
+.rise { animation: rise .35s ease-out both; }
+.pulse { animation: pulse-ring 1.8s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .rise, .pulse { animation: none; } }
+
+/* dark look for the stock OSM raster tiles */
+.dark-map .maplibregl-canvas { filter: invert(1) hue-rotate(200deg) brightness(.82) contrast(.9) saturate(.6); }
