@@ -116,9 +116,14 @@ Resources:
         AllowHeaders: [content-type, idempotency-key, x-alaav-role, x-alaav-pin]
         AllowMethods: [GET, POST, OPTIONS]
         MaxAge: 600
+      # demo-sized limits (a control room + a few phones poll about 1-3 requests/s); reset-night is rate-limited hard
       DefaultRouteSettings:
-        ThrottlingBurstLimit: 20
-        ThrottlingRateLimit: 10
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+      RouteSettings:
+        'POST /admin/reset-night':
+          ThrottlingBurstLimit: 2
+          ThrottlingRateLimit: 1
 
   ApiFunction:
     Type: AWS::Serverless::Function

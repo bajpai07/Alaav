@@ -11,6 +11,8 @@ interface SmokeFile { checks?: unknown; log?: unknown }
 
 const files = import.meta.glob('../../eval/results/*.json', { eager: true, import: 'default' }) as Record<string, unknown>
 const run = files['../../eval/results/test-run-latest.json'] as RunFile | undefined
+interface RerunFile { note: string; rerun_total: { passed: number; not_passed: number }; tests: { test: string; first_run_outcome: string; first_run_cause: string; rerun_alone: string }[] }
+const rerun = files['../../eval/results/test-rerun-ssl-flake.json'] as RerunFile | undefined
 const smoke = files['../../eval/results/smoke-latest.json'] as (SmokeFile & Record<string, unknown>) | undefined
 
 const find = (frag: string) => run?.results.find((r) => r.test.includes(frag))
@@ -59,12 +61,20 @@ export default function Evidence() {
           Real DynamoDB table <code>{run.table}</code> in {run.region}. Started {run.started_utc.replace('T', ' ').slice(0, 19)} UTC.
           Items left in the test table after the run: {run.table_state.items_left_after_run}. Integration, unit and concurrency tests included.
         </p>
-        {failed.map((f) => (
-          <p key={f.test} className="mt-3 rounded-lg border border-bad/40 bg-bad/10 p-3 text-xs text-bad">
-            Failed in this run: <code>{f.test.split('::')[1]}</code>. Author note (not part of the JSON): the log shows an SSLError
-            in the test machine's connection to AWS, not a logic failure; the same tests passed when rerun alone. That rerun is not in this file.
-          </p>
-        ))}
+        {failed.length > 0 && (
+          <div className="mt-3 rounded-lg border border-bad/40 bg-bad/10 p-3 text-xs text-bad">
+            <p className="font-semibold">This run was NOT clean: {failed.length} test{failed.length === 1 ? '' : 's'} failed or errored.</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              {failed.map((f) => {
+                const rr = rerun?.tests.find((t) => t.test === f.test)
+                return (
+                  <li key={f.test}><code>{f.test.split('::').slice(1).join('::')}</code>: {rr ? `${rr.first_run_outcome} in the first run (${rr.first_run_cause}); rerun alone: ${rr.rerun_alone}.` : 'no rerun recorded.'}</li>
+                )
+              })}
+            </ul>
+            {rerun && <p className="mt-2 text-slate-200">Rerun file: {rerun.rerun_total.passed} tests passed, {rerun.rerun_total.not_passed} did not. Both results are real; there is no single fully clean run.</p>}
+          </div>
+        )}
       </section>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

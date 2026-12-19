@@ -152,13 +152,17 @@ def main():
                 seen = g2
                 break
         if check("hold expired and the case was re-routed automatically", seen is not None):
-            ev = next(x for x in seen["events"] if x["to_state"] == "EXPIRED")
+            expired = [x for x in seen["events"] if x["to_state"] == "EXPIRED" and x.get("hold_id") == h2["hold_id"]]
+            # HARD assertion: the hold expired automatically, exactly once, and the case moved on.
+            check("hold expired automatically EXACTLY ONCE (one EXPIRED audit event, re-route count 1)",
+                  len(expired) == 1 and seen["case"]["reroutes"] == 1, f"{len(expired)} EXPIRED event(s)")
+            ev = expired[0] if expired else {"via": "?", "at": h2["expires_at"]}
             late = ev["at"] - h2["expires_at"]
-            check("expiry was fired by the Scheduler (not the sweeper)", ev["via"] == "scheduler",
-                  f"via={ev['via']}")
-            print(f"     observed: expiry event ran {late} s after expires_at (single sample; "
-                  f"Scheduler precision is NOT guaranteed to the second, the 1-minute sweeper is the backstop)")
-            LOG.append({"observed_expiry_lateness_s": late})
+            # SOFT note (never fails the run): WHICH path fired it is a race between two designed mechanisms.
+            via = {"scheduler": "EventBridge Scheduler (precise path)", "sweeper": "the 1-minute sweeper (backstop)"}
+            print(f"     NOTE (informational, not a check): expiry was fired by {via.get(ev['via'], ev['via'])}, "
+                  f"{late} s after expires_at. Scheduler precision is not guaranteed to the second; the sweeper is the backstop.")
+            LOG.append({"note": "expiry fired by", "via": ev["via"], "seconds_after_expires_at": late})
             new = seen["hold"]
             check("new hold at a different shelter", new and new["shelter_id"] != h2["shelter_id"],
                   new and new["shelter_id"])

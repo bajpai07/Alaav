@@ -228,7 +228,7 @@ function Detail({ pin, id, names, onClose }: { pin: string; id: string; names: R
           </section>
 
           <section>
-            <h3 className="mb-1 font-semibold">{d.case.status === 'NEEDS_REVIEW' ? 'Why a human must decide (rules, no AI)' : 'Why this shelter (matcher, no AI)'}</h3>
+            <h3 className="mb-1 font-semibold">{d.plan?.review_reasons?.length ? (d.case.status === 'NEEDS_REVIEW' ? 'Why a human must decide (rules, no AI)' : 'Why this was escalated (rules, no AI)') : 'Why this shelter (matcher, no AI)'}</h3>
             {d.plan?.review_reasons?.length ? (
               <ul className="mb-2 list-disc space-y-1 pl-5 text-bad">{d.plan.review_reasons.map((r) => <li key={r.code}>{r.text}</li>)}</ul>
             ) : null}

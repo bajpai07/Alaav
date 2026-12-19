@@ -1,0 +1,64 @@
+{
+  "note": "The full run had these tests fail/error. Each was rerun alone. Both results are recorded; this file is evidence of a flake, not a claim that the first run was clean.",
+  "full_run_counts": {
+    "passed": 289,
+    "failed": 7
+  },
+  "full_run_started_utc": "2026-12-19T13:24:09.999346+00:00",
+  "rerun_utc": "2026-12-19T15:20:33.992003+00:00",
+  "rerun_total": {
+    "passed": 15,
+    "not_passed": 0
+  },
+  "tests": [
+    {
+      "test": "tests/integration/test_flow_api.py::test_sensitive_cases_escalate_and_never_get_a_hold[over2-CHILDREN_ALONE]",
+      "first_run_phase": "setup",
+      "first_run_outcome": "error",
+      "first_run_cause": "SSL certificate verification failed talking to DynamoDB (network/TLS flake on the test machine)",
+      "rerun_alone": "passed"
+    },
+    {
+      "test": "tests/integration/test_flow_api.py::test_sensitive_cases_escalate_and_never_get_a_hold[over3-GROUP_TOO_LARGE]",
+      "first_run_phase": "setup",
+      "first_run_outcome": "error",
+      "first_run_cause": "SSL certificate verification failed talking to DynamoDB (network/TLS flake on the test machine)",
+      "rerun_alone": "passed"
+    },
+    {
+      "test": "tests/integration/test_flow_api.py::test_sensitive_cases_escalate_and_never_get_a_hold[over4-LOW_CONFIDENCE]",
+      "first_run_phase": "setup",
+      "first_run_outcome": "error",
+      "first_run_cause": "SSL certificate verification failed talking to DynamoDB (network/TLS flake on the test machine)",
+      "rerun_alone": "passed"
+    },
+    {
+      "test": "tests/integration/test_flow_api.py::test_duplicate_submit_with_same_idempotency_key_creates_one_case_and_one_hold",
+      "first_run_phase": "setup",
+      "first_run_outcome": "error",
+      "first_run_cause": "SSL certificate verification failed talking to DynamoDB (network/TLS flake on the test machine)",
+      "rerun_alone": "passed"
+    },
+    {
+      "test": "tests/integration/test_flow_api.py::test_invalid_case_input_is_400_with_structured_error_and_creates_nothing[bad0]",
+      "first_run_phase": "setup",
+      "first_run_outcome": "error",
+      "first_run_cause": "SSL certificate verification failed talking to DynamoDB (network/TLS flake on the test machine)",
+      "rerun_alone": "passed"
+    },
+    {
+      "test": "tests/integration/test_flow_api.py::test_invalid_case_input_is_400_with_structured_error_and_creates_nothing[bad1]",
+      "first_run_phase": "setup",
+      "first_run_outcome": "error",
+      "first_run_cause": "SSL certificate verification failed talking to DynamoDB (network/TLS flake on the test machine)",
+      "rerun_alone": "passed"
+    },
+    {
+      "test": "tests/integration/test_flow_api.py::test_invalid_case_input_is_400_with_structured_error_and_creates_nothing[bad2]",
+      "first_run_phase": "setup",
+      "first_run_outcome": "error",
+      "first_run_cause": "SSL certificate verification failed talking to DynamoDB (network/TLS flake on the test machine)",
+      "rerun_alone": "passed"
+    }
+  ]
+}
