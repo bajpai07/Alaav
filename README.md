@@ -2,6 +2,8 @@
 
 **Cold-night shelter dispatch agent. The LLM proposes, deterministic code decides.**
 
+**Demo video (2:57):** https://youtu.be/Gar2GMGF2uQ
+
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB) ![AWS SAM](https://img.shields.io/badge/AWS-SAM-FF9900) ![DynamoDB](https://img.shields.io/badge/Amazon-DynamoDB-4053D6) ![React + Vite](https://img.shields.io/badge/React-Vite-61DAFB) ![Winter Hacks 2026](https://img.shields.io/badge/Winter%20Hacks-2026-1F3A5F)
 
 > **Synthetic shelters, simulated occupancy.** All 12 shelters are invented and every bed count is simulated. This is not an emergency service: in danger, call 112.
