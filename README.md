@@ -18,6 +18,8 @@ On a cold winter night, a volunteer finds people sleeping outside and reports th
 
 **http://alaav-dev-sitebucket-t7xm1vvutcxb.s3-website-ap-southeast-2.amazonaws.com/** (HTTP only: the browser blocks GPS here, so tap the map to place the pin.)
 
+> If your browser shows 'This site can't be reached', change https:// to http:// in the address bar.
+
 > **DEMO ONLY, NOT PRODUCTION AUTH.** These PINs are published seed data in `data/shelters.json`: volunteer `2468`, control room `9753`, shelters `1101` to `1112` (Shelter 01 = `1101`, and so on).
 
 **Try it in 60 seconds**
@@ -209,6 +211,8 @@ Manual review by a human reuses the same transaction. [failure-modes.md](docs/fa
 
 ## Screenshots
 
+The screenshots here and the hero image show the current UI, captured against a **mock API** with made-up cases, not the live backend. The one exception is the audit timeline linked below the grid.
+
 <table>
 <tr>
 <td align="center"><img src="docs/screenshots/01-volunteer-hold-mobile.png" width="260" alt="Volunteer phone view: beds held at a synthetic shelter, with the reason and a countdown"><br><sub>1. Beds held, with the reason and a countdown.</sub></td>
@@ -228,7 +232,7 @@ Manual review by a human reuses the same transaction. [failure-modes.md](docs/fa
 </tr>
 </table>
 
-Every page carries the "occupancy is simulated" banner, and the shelters shown are synthetic. All screenshots: [docs/screenshots](docs/screenshots/), including the [audit timeline of a hold that expired through EventBridge Scheduler](docs/screenshots/10-control-audit-timeline.png).
+Every page carries the "occupancy is simulated" banner, and the shelters shown are synthetic. All screenshots: [docs/screenshots](docs/screenshots/), including the [audit timeline of a hold that expired through EventBridge Scheduler](docs/screenshots/10-control-audit-timeline.png) (captured on the deployed stack, with the previous UI).
 
 ## Test evidence
 
