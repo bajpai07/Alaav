@@ -55,7 +55,7 @@ Test file shorthand: **RE** `tests/integration/test_reservation_engine.py`, **FA
 | Location precision | stored to ~110 m | FA `test_location_is_stored_coarsely` |
 | PIN or hash leakage | never returned | FA `test_shelter_list_has_labels_and_never_leaks_pins` |
 
-## AI extraction (built, blocked by AWS account verification, not evaluated)
+## AI extraction (built, not evaluated: Bedrock calls are refused at the account level (we believe an account verification hold, unconfirmed))
 
 All rows below use a **fake** model client. They prove our handling of model behaviour, not the behaviour of a real model.
 
