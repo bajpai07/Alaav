@@ -10,9 +10,9 @@ On a cold winter night, a volunteer finds people sleeping outside and reports th
 
 [![ALAAV: volunteer phone view and control-room board for the same case](docs/screenshots/hero.png)](docs/screenshots/hero.png)
 
-| **12** | **1** | **3** | **28 / 28** | **289 + 7** |
+| **12** | **1** | **3** | **28 / 28** | **296 / 296** |
 |:---:|:---:|:---:|:---:|:---:|
-| synthetic shelters | DynamoDB transaction per hold | re-routes, then a human | deployed smoke checks passed | passed in the full run, plus 7 setup errors that passed on rerun |
+| synthetic shelters | DynamoDB transaction per hold | re-routes, then a human | deployed smoke checks passed | backend tests passed in one full run |
 
 ## Live demo
 
@@ -228,7 +228,7 @@ The screenshots here and the hero image show the current UI, captured against a 
 </tr>
 <tr>
 <td align="center"><img src="docs/screenshots/11-control-map.png" width="420" alt="Control room map of synthetic shelters with a dashed line from a case to its held shelter"><br><sub>7. Map and audit timeline (OpenStreetMap tiles).</sub></td>
-<td align="center"><img src="docs/screenshots/13-control-evidence.png" width="420" alt="Evidence tab showing the real test run results, including the seven errors"><br><sub>8. The Evidence tab shows real results, including the failures.</sub></td>
+<td align="center"><img src="docs/screenshots/13-control-evidence.png" width="420" alt="Evidence tab showing the real test run results, including the seven errors"><br><sub>8. The Evidence tab shows real results (this image is from the 2026-12-19 run, including its errors).</sub></td>
 </tr>
 </table>
 
@@ -236,10 +236,10 @@ Every page carries the "occupancy is simulated" banner, and the shelters shown a
 
 ## Test evidence
 
-Source: [`eval/results/`](eval/results/). Real DynamoDB table `alaav-test`, run on 2026-12-19.
+Source: [`eval/results/`](eval/results/). Real DynamoDB table `alaav-test`.
 
-- **289 passed, plus 7 errors.** The 7 were fixture-setup `SSL: CERTIFICATE_VERIFY_FAILED` errors against DynamoDB on the dev machine, not logic failures. Certificate verification was never disabled.
-- **Those 7, plus 8 sibling tests, were rerun alone: 15 passed, 0 not passed.** So all 296 tests have passed, but there is no single fully clean run.
+- **296 passed, 0 failed, 0 errors** in one full run (19 minutes, 2026-12-20), with 0 items left in the test table.
+- The run before it, on 2026-12-19, had 289 passed and 7 `SSL: CERTIFICATE_VERIFY_FAILED` setup errors. Windows logs show the laptop went to sleep in the middle of that run, and the errors came right after it woke. Certificate verification was never disabled. That rerun record is still in [`test-rerun-ssl-flake.json`](eval/results/test-rerun-ssl-flake.json).
 - **3 real-Bedrock tests (`test_bedrock_real.py`) were excluded**, because Bedrock is blocked.
 - **Deployed smoke test: 28 of 28 checks passed** against the live API, Lambda and EventBridge Scheduler ([`smoke-latest.json`](eval/results/smoke-latest.json)).
 - The Scheduler fired holds 2 to 32 s late across runs, so the UI says "about 90 seconds to about two minutes".

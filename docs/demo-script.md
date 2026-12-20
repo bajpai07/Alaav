@@ -24,7 +24,7 @@ One story: report arrives -> shelter chosen with a reason -> beds held -> shelte
 | 1:45-2:05 **D. Sensitive case** | Volunteer: 1 woman, 1 child, tick **medical**, pin, submit. Shows "A human will review this case". Control room > card > **Assign to shelter** > Shelter 12 (special-needs), type a note, **Yes, assign** | "A medical concern is never auto-assigned. A reviewer picks a shelter, even one the matcher never uses, and the same capacity-checked transaction still applies." (Skip the shelter's accept on camera if short of time.) |
 | 2:05-2:32 **E. AWS visible (27 s, 5 stops of about 5 s)** | AWS Console, **region ap-southeast-2 (Sydney) visible top-right** the whole time. See "AWS visible segment" below | "This is all running in my AWS account in Sydney: one SAM stack, Lambda, API Gateway, DynamoDB and EventBridge Scheduler." |
 | 2:32-2:45 **F. Concurrency** | PowerShell: `.\.venv\Scripts\python -m pytest tests\integration\test_reservation_engine.py -k test_20_concurrent -q` (takes about 14 s: cut to the result "1 passed"). Then control room > **Evidence** > card "Concurrency: 20 requests, 5 beds" | "Twenty simultaneous requests for five beds, real DynamoDB: five succeed, fifteen rejected, capacity never negative." |
-| 2:45-2:50 | Evidence tab, test-run card | "Last full run: 289 passed and 7 errors from a network certificate flake, all 7 passed on rerun. AI extraction is built but blocked by AWS account verification, not evaluated." |
+| 2:45-2:50 | Evidence tab, test-run card | "Last full run: all 296 tests passed. AI extraction is built but blocked by AWS account verification, not evaluated." |
 
 Total: 2:50. If the take runs long, cut the shelter's second accept (1:15-1:30) first, never the AWS segment or the closing honesty line.
 

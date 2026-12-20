@@ -28,7 +28,7 @@ API Gateway and Lambda serve the API. DynamoDB holds all state and its transacti
 
 ## What is real and what is simulated
 
-**Real:** the reservation engine, matcher, state machine, audit log, API, expiry, re-routing, human review and three web pages, deployed in AWS and exercised end to end. Tests run on a real DynamoDB table: 20 simultaneous requests for 5 beds give exactly 5 holds and 15 rejections; ten identical requests create one hold; a late expiry cannot release a confirmed bed. The last full run was 289 passed and 7 errors, all from a TLS certificate flake on the development machine; all 7 passed when rerun alone. We report that as it happened, not as a clean run. The deployed smoke test passed 28 of 28 checks.
+**Real:** the reservation engine, matcher, state machine, audit log, API, expiry, re-routing, human review and three web pages, deployed in AWS and exercised end to end. Tests run on a real DynamoDB table: 20 simultaneous requests for 5 beds give exactly 5 holds and 15 rejections; ten identical requests create one hold; a late expiry cannot release a confirmed bed. The last full run, on 2026-12-20, was 296 passed with no failures or errors. The run before it had 7 TLS certificate errors after the development laptop slept mid-run. The deployed smoke test passed 28 of 28 checks.
 
 **Simulated or synthetic:** all twelve shelters are invented, at approximate Delhi coordinates, with simulated occupancy. Distances are straight-line. Role PINs are demo-only and published; this is not production authentication.
 
