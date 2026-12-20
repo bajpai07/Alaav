@@ -1,5 +1,7 @@
 # ALAAV: when the cold night is one phone call too slow
 
+**Demo video:** https://youtu.be/Gar2GMGF2uQ · **Code:** https://github.com/bajpai07/Alaav
+
 ## The problem this season
 
 The coldest hours of the night are when a bed matters most, and when coordination is weakest. A volunteer finds a woman with two children on a pavement. The first shelter doesn't answer. The second says "maybe". The third has beds, but only for men. Meanwhile another volunteer is sending a different family to the same last beds. Nobody knows who confirmed what, and sensitive cases, a person who is unwell, children with no adult, get handled by whoever picks up.
@@ -24,15 +26,15 @@ Bed inventory is a safety matter, so the model never touches it. The only job a 
 
 ## Where AWS fits
 
-API Gateway and Lambda serve the API. DynamoDB holds all state and its transactions make double-booking impossible. EventBridge Scheduler creates a one-time expiry per hold, with a one-minute rule as a backstop; every expiry carries the hold version, so a late event can never release a confirmed bed. S3 hosts the UI. SAM and CloudFormation define everything in one template. Bedrock (Nova 2 Lite) is the planned extraction model.
+API Gateway and Lambda serve the API. DynamoDB holds all state and its transactions make double-booking impossible. EventBridge Scheduler creates a one-time expiry per hold, with a one-minute rule as a backstop; every expiry carries the hold version, so a late event can never release a confirmed bed. S3 hosts the UI. SAM and CloudFormation define everything in one template. Bedrock (Nova 2 Lite) extraction is built but not evaluated; calls are currently refused (see below).
 
 ## What is real and what is simulated
 
-**Real:** the reservation engine, matcher, state machine, audit log, API, expiry, re-routing, human review and three web pages, deployed in AWS and exercised end to end. Tests run on a real DynamoDB table: 20 simultaneous requests for 5 beds give exactly 5 holds and 15 rejections; ten identical requests create one hold; a late expiry cannot release a confirmed bed. The last full run, on 2026-12-20, was 296 passed with no failures or errors. The run before it had 7 TLS certificate errors after the development laptop slept mid-run. The deployed smoke test passed 28 of 28 checks.
+**Real:** the reservation engine, matcher, state machine, audit log, API, expiry, re-routing, human review and three web pages, deployed in AWS and exercised end to end. Tests run on a real DynamoDB table: 20 simultaneous requests for 5 beds give exactly 5 holds and 15 rejections; ten identical requests create one hold; a late expiry cannot release a confirmed bed. The last full run, on 2026-12-20, was 296 passed with no failures or errors. The deployed smoke test passed 28 of 28 checks.
 
 **Simulated or synthetic:** all twelve shelters are invented, at approximate Delhi coordinates, with simulated occupancy. Distances are straight-line. Role PINs are demo-only and published; this is not production authentication.
 
-**Built but not evaluated:** the Bedrock extraction path is tested against fakes only. The AWS account is awaiting verification and real model calls are refused, so we have no accuracy numbers and claim none. The typed form is the real input. CloudFront was refused for the same reason, so the UI is on S3 website hosting over HTTP; GPS does not work there, the map pin does. Hindi voice input was not built.
+**Built but not evaluated:** the Bedrock extraction path is tested against fakes only. Real model calls are refused at the account level (ValidationException: Operation not allowed). We believe this is an account verification hold, but have not confirmed it with AWS Support, so we have no accuracy numbers and claim none. The typed form is the real input. CloudFront was refused, so the UI is on S3 website hosting over HTTP; GPS does not work there, the map pin does. Hindi voice input was not built.
 
 ## Limits and next steps
 
@@ -40,4 +42,4 @@ This is a demonstration on synthetic data, not a production service. Next: finis
 
 A cold night should never be lost to a missed call, and a bed should never be promised twice.
 
-*Built with Claude Code (disclosed in the README, with library credits).*
+*AI coding tool used: Claude Code (implementation under my own architecture and design; disclosed in the README with library credits).*
