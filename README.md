@@ -144,7 +144,7 @@ stateDiagram-v2
 ![ALAAV architecture: clients, API Gateway, Lambda, the deterministic core, DynamoDB, EventBridge Scheduler, and Bedrock drawn dashed](docs/architecture/architecture.png)
 
 1. A volunteer sends a report through API Gateway.
-2. Lambda may ask Bedrock for structure (dashed: built, blocked by the account hold).
+2. Lambda may ask Bedrock for structure (dashed: built, not live). Real Bedrock calls are refused at the account level (ValidationException: Operation not allowed). We believe this is an account verification hold but have not confirmed it with AWS Support.
 3. The matcher ranks shelters. It is a pure function with no model, clock or I/O.
 4. The reservation engine holds the beds in one transaction and creates a one-time expiry schedule.
 5. The shelter reads its inbox.
@@ -209,7 +209,7 @@ Manual review by a human reuses the same transaction. [failure-modes.md](docs/fa
 | S3 | Static website for the UI | `SiteBucket`, `SiteBucketPolicy` |
 | CloudFormation / SAM, IAM, CloudWatch Logs | One stack, a role per function, 7-day logs | whole file; `ApiLogGroup`, `ExpiryLogGroup` |
 
-**Not used:** Bedrock (the IAM permissions are in the template; calls are blocked by the account hold), CloudFront (creation was refused by the same hold), Transcribe, Strands Agents, SES, Amazon Location.
+**Not used:** Bedrock, CloudFront, Transcribe, Strands Agents, SES, Amazon Location. The Bedrock IAM permissions are in the template. Real Bedrock calls are refused at the account level (ValidationException: Operation not allowed). We believe this is an account verification hold but have not confirmed it with AWS Support. CloudFront creation was refused: AWS said the account must be verified before adding new CloudFront resources.
 
 ## Screenshots
 
@@ -288,9 +288,9 @@ CLAUDE.md           the rules this repo was built under
 
 - **Real:** the reservation engine, matcher, accept/decline/expiry/re-route, manual review, three role-based UIs, and the deployed stack.
 - **Simulated or synthetic:** shelters, occupancy, and distances (straight-line, not routes).
-- **Blocked:** AI extraction (Phase 5). It is built, with a strict schema, one retry and a fail-safe to human review. It is **blocked by an AWS account verification hold and not evaluated. There are no accuracy numbers.** The Hinglish text box therefore fails safe to human review. The typed form is the real input.
+- **Blocked:** AI extraction (Phase 5). It is built, with a strict schema, one retry and a fail-safe to human review. It is **not evaluated. There are no accuracy numbers.** Real Bedrock calls are refused at the account level (ValidationException: Operation not allowed). We believe this is an account verification hold but have not confirmed it with AWS Support. The Hinglish text box therefore fails safe to human review. The typed form is the real input.
 - **Not built:** Hindi voice (Transcribe), Strands orchestration, SES or SMS, automated frontend tests, a real-phone test.
-- **Hosting is HTTP-only** S3 website hosting, because CloudFront was refused by the same hold. The demo volunteer PIN is inside the JS bundle (it is also in this repo).
+- **Hosting is HTTP-only** S3 website hosting. CloudFront creation was refused: AWS said the account must be verified before adding new CloudFront resources. The demo volunteer PIN is inside the JS bundle (it is also in this repo).
 - **Auth is a demo.** A 4-digit PIN can be brute-forced offline. This is not production authentication, and the project is not production ready.
 - **Next:** score the extraction against the 50-sample set once Bedrock is available, add voice, move to HTTPS.
 
