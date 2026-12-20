@@ -14,7 +14,7 @@ const STYLE: maplibregl.StyleSpecification = {
   },
   layers: [{ id: 'osm', type: 'raster', source: 'osm',
     // dark look on the TILES only (an inverted canvas would also recolour our own lines)
-    paint: { 'raster-brightness-min': 0.9, 'raster-brightness-max': 0.2, 'raster-hue-rotate': 205, 'raster-saturation': -0.85, 'raster-contrast': -0.3 } }],
+    paint: { 'raster-brightness-min': 0.9, 'raster-brightness-max': 0.3, 'raster-hue-rotate': 205, 'raster-saturation': -0.85, 'raster-contrast': -0.3 } }],
 }
 
 export const STALE_MIN = 120

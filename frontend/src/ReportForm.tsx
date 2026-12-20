@@ -232,14 +232,14 @@ export default function ReportForm({ onCreated }: { onCreated: (id: string) => v
         {aiMsg && <div className="mx-4 mb-4"><Notice tone="bad" icon="alert" role="alert">{aiMsg}</Notice></div>}
       </section>
 
-      {/* Send: a sticky bottom bar on phones, a normal step on larger screens */}
-      <section aria-label="Send" className="space-y-3 max-md:sticky max-md:bottom-0 max-md:z-30 max-md:-mx-4 max-md:border-t max-md:border-line max-md:bg-ink/95 max-md:px-4 max-md:py-3 max-md:backdrop-blur md:col-start-1">
+      {/* Send: a sticky bottom bar on phones and wide desktops, a normal step in between */}
+      <section aria-label="Send" className="space-y-3 max-md:sticky max-md:bottom-0 max-md:z-30 max-md:-mx-4 max-md:border-t max-md:border-line max-md:bg-ink/95 max-md:px-4 max-md:py-3 max-md:backdrop-blur md:col-start-1 xl:sticky xl:bottom-3 xl:z-30 xl:col-span-2 xl:flex xl:flex-wrap xl:items-center xl:gap-x-6 xl:space-y-0 xl:rounded-2xl xl:border xl:border-line xl:bg-ink/95 xl:px-5 xl:py-3 xl:shadow-xl xl:backdrop-blur">
         <div className="max-md:hidden"><StepHead n={useText ? 2 : 3} title="Send" /></div>
         {!useText && (
           <p className="text-sm text-mute"><span className="num font-semibold text-text">{total}</span> {total === 1 ? 'person' : 'people'} · {pin ? 'pin dropped' : 'no pin yet'}</p>
         )}
-        {err && <Notice tone="bad" icon="alert" role="alert">{err}</Notice>}
-        <button type="button" onClick={submit} disabled={busy} className="btn btn-primary btn-lg w-full">
+        {err && <div className="xl:order-last xl:mt-2 xl:w-full"><Notice tone="bad" icon="alert" role="alert">{err}</Notice></div>}
+        <button type="button" onClick={submit} disabled={busy} className="btn btn-primary btn-lg w-full xl:ml-auto xl:w-96">
           {busy ? 'Sending…' : 'Find a shelter'}
         </button>
       </section>

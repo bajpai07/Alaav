@@ -27,7 +27,7 @@ const STYLE: maplibregl.StyleSpecification = {
   },
   layers: [{ id: 'osm', type: 'raster', source: 'osm',
     // dark look on the TILES only (an inverted canvas would also recolour our own lines)
-    paint: { 'raster-brightness-min': 0.9, 'raster-brightness-max': 0.2, 'raster-hue-rotate': 205, 'raster-saturation': -0.85, 'raster-contrast': -0.3 } }],
+    paint: { 'raster-brightness-min': 0.9, 'raster-brightness-max': 0.3, 'raster-hue-rotate': 205, 'raster-saturation': -0.85, 'raster-contrast': -0.3 } }],
 }
 
 export default function MapPicker({
@@ -91,7 +91,7 @@ export default function MapPicker({
   return (
     <div
       ref={el}
-      className="h-72 w-full overflow-hidden rounded-2xl border border-line sm:h-80 md:h-[460px] xl:h-[600px] 2xl:h-[660px]"
+      className="h-72 w-full overflow-hidden rounded-2xl border border-line sm:h-80 md:h-[460px] xl:h-[560px] 2xl:h-[600px]"
       role="application"
       aria-label="Map: tap to drop a pin where the people are"
     />
