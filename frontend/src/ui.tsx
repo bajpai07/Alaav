@@ -57,22 +57,22 @@ export function StateBadge({ state, expired }: { state: string; expired?: boolea
 }
 
 /** Circular countdown. left/total in seconds. Text is the visual centre; the ring is decoration (aria-hidden). */
-export function CountdownRing({ left, total, tone = 'amber', size = 144 }: { left: number; total: number; tone?: 'amber' | 'ok'; size?: number }) {
+export function CountdownRing({ left, total, tone = 'amber' }: { left: number; total: number; tone?: 'amber' | 'ok' }) {
   const r = 52
   const c = 2 * Math.PI * r
   const frac = total > 0 ? Math.min(1, Math.max(0, left / total)) : 0
   const stroke = tone === 'ok' ? 'var(--color-ok)' : left < 30 ? 'var(--color-bad)' : 'var(--color-amber)'
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 120 120" width={size} height={size} aria-hidden="true">
+    <div className="relative h-36 w-36 shrink-0 xl:h-48 xl:w-48">
+      <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden="true">
         <circle cx="60" cy="60" r={r} fill="none" stroke="var(--color-line)" strokeWidth="9" />
         <circle cx="60" cy="60" r={r} fill="none" stroke={stroke} strokeWidth="9" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform="rotate(-90 60 60)" className="ring-progress"
           style={{ transition: 'stroke-dashoffset 1s linear, stroke .3s' }} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="num text-3xl font-bold leading-none">{mmss(left)}</span>
-        <span className="mt-1 text-xs text-mute">to answer</span>
+        <span className="num text-3xl font-bold leading-none xl:text-5xl">{mmss(left)}</span>
+        <span className="mt-1 text-xs text-mute xl:text-sm">to answer</span>
       </div>
     </div>
   )
@@ -99,4 +99,41 @@ export function Notice({ tone, icon, children, role }: { tone: 'amber' | 'bad' |
 
 export function SyntheticTag() {
   return <span className="ml-1.5 rounded border border-line px-1.5 py-px align-middle text-[11px] font-semibold uppercase tracking-wide text-mute">synthetic</span>
+}
+
+export function Logo({ className = 'h-9 w-9' }: { className?: string }) {
+  // a bed under a roof line: shelter. Inline SVG, no external asset.
+  return (
+    <svg viewBox="0 0 32 32" className={`${className} shrink-0`} aria-hidden="true">
+      <rect width="32" height="32" rx="9" fill="#ffb02e" />
+      <path d="M7 15l9-7 9 7" fill="none" stroke="#1b1200" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M9 24v-6h14v6M9 21h14" fill="none" stroke="#1b1200" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/** Sign-in layout: on desktop a side panel (what this role does) next to the form; on mobile just the form. */
+export function AuthShell({ eyebrow, headline, points, children }: { eyebrow: string; headline: string; points: string[]; children: ReactNode }) {
+  return (
+    <div className="rise mx-auto max-w-5xl lg:mt-6 lg:grid lg:grid-cols-[1.05fr_1fr] lg:overflow-hidden lg:rounded-3xl lg:border lg:border-line lg:bg-panel lg:shadow-[0_30px_80px_-40px_rgba(0,0,0,.9)]">
+      <aside className="relative hidden flex-col justify-between gap-10 overflow-hidden bg-gradient-to-br from-[#1c2d55] via-[#14213d] to-[#0f1a30] p-10 lg:flex">
+        <svg className="pointer-events-none absolute -bottom-32 -right-32 h-[440px] w-[440px] opacity-30" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+          <circle cx="100" cy="100" r="95" stroke="#ffb02e" strokeWidth="1" />
+          <circle cx="100" cy="100" r="70" stroke="#ffb02e" strokeWidth="1" strokeDasharray="3 5" />
+          <circle cx="100" cy="100" r="45" stroke="#34d3be" strokeWidth="1" />
+          <circle cx="100" cy="100" r="6" fill="#ffb02e" />
+        </svg>
+        <div className="relative">
+          <div className="flex items-center gap-3"><Logo /><span className="text-lg font-extrabold tracking-[.22em] text-amber">ALAAV</span></div>
+          <p className="eyebrow mt-10">{eyebrow}</p>
+          <h2 className="mt-2 max-w-md text-3xl font-extrabold leading-tight">{headline}</h2>
+          <ul className="mt-6 max-w-md space-y-3 text-base text-slate-200">
+            {points.map((p) => <li key={p} className="flex gap-3"><Icon name="check" className="mt-1 h-4 w-4 text-ok" />{p}</li>)}
+          </ul>
+        </div>
+        <p className="relative max-w-md text-sm text-mute">Demo environment: shelters are synthetic and occupancy is simulated.</p>
+      </aside>
+      <div className="mx-auto w-full max-w-lg lg:flex lg:max-w-none lg:items-center lg:p-10"><div className="w-full">{children}</div></div>
+    </div>
+  )
 }

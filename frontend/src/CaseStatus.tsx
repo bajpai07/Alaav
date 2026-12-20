@@ -86,7 +86,7 @@ export default function CaseStatus({ caseId, onNew }: { caseId: string; onNew: (
 
   if (!d) {
     return (
-      <div className="rise space-y-4" aria-busy="true">
+      <div className="rise mx-auto max-w-2xl space-y-4" aria-busy="true">
         {err ? (
           <>
             <h1 className="text-2xl font-extrabold">We could not load this case</h1>
@@ -129,28 +129,32 @@ export default function CaseStatus({ caseId, onNew }: { caseId: string; onNew: (
   const glow = { amber: 'shadow-[0_0_60px_-30px_rgba(255,176,46,.55)]', ok: 'shadow-[0_0_60px_-28px_rgba(52,211,190,.6)]', bad: '' }[head.tone]
   const stateKey = review ? 'NEEDS_REVIEW' : arrived ? 'ARRIVED' : confirmed ? 'CONFIRMED' : held ? 'HELD' : d.case.status
 
+  const inp = d.case.input as { men?: number; women?: number; children?: number; medical?: boolean }
+  const nPeople = [inp.men && `${inp.men} ${inp.men === 1 ? 'man' : 'men'}`, inp.women && `${inp.women} ${inp.women === 1 ? 'woman' : 'women'}`, inp.children && `${inp.children} ${inp.children === 1 ? 'child' : 'children'}`].filter(Boolean).join(', ')
+
   return (
-    <div className="rise space-y-6">
-      <section className={`card border-2 p-5 sm:p-6 ${border} ${glow}`} aria-label="Status">
+    <div className="rise mx-auto grid max-w-2xl gap-6 lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-10">
+      <div className="space-y-6">
+      <section className={`card border-2 p-5 sm:p-6 xl:p-8 ${border} ${glow}`} aria-label="Status">
         <div className="flex items-center justify-between gap-3">
           <span className="eyebrow">Case {d.case.case_id.slice(-8)}</span>
           <StateBadge state={stateKey} />
         </div>
-        <h1 className="mt-3 text-3xl font-extrabold leading-tight">{head.title}</h1>
+        <h1 className="mt-3 text-3xl font-extrabold leading-tight xl:text-4xl">{head.title}</h1>
         <p className="mt-2 text-base text-slate-200">{head.sub}</p>
 
         {hold && !review && (
-          <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+          <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row sm:items-center xl:mt-8 xl:gap-8">
             {held ? <CountdownRing left={left} total={total} />
               : (
-                <div className={`success-pulse flex h-36 w-36 shrink-0 items-center justify-center rounded-full border-[9px] ${confirmed || arrived ? 'border-ok text-ok' : 'border-line text-mute'}`} aria-hidden="true">
+                <div className={`success-pulse flex h-36 w-36 shrink-0 items-center justify-center rounded-full border-[9px] xl:h-48 xl:w-48 ${confirmed || arrived ? 'border-ok text-ok' : 'border-line text-mute'}`} aria-hidden="true">
                   <Icon name="check" className="h-14 w-14" />
                 </div>
               )}
             <dl className="grid w-full flex-1 grid-cols-2 gap-3">
               <div className="card-soft col-span-2 p-3">
                 <dt className="text-sm text-mute">Shelter</dt>
-                <dd className="text-lg font-bold leading-snug">{name(hold.shelter_id)}<SyntheticTag /></dd>
+                <dd className="text-lg font-bold leading-snug xl:text-xl">{name(hold.shelter_id)}<SyntheticTag /></dd>
               </div>
               <div className="card-soft p-3">
                 <dt className="text-sm text-mute">Distance</dt>
@@ -194,9 +198,12 @@ export default function CaseStatus({ caseId, onNew }: { caseId: string; onNew: (
         </section>
       )}
 
-      <section aria-label="Timeline">
+      </div>
+
+      <div className="space-y-6">
+      <section aria-label="Timeline" className="card p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold">What is happening</h2>
+          <h2 className="text-lg font-bold xl:text-xl">What is happening</h2>
           {d.case.reroutes > 0 && (
             <Badge tone={used >= 3 ? 'bad' : 'amber'} icon="reroute">
               <span className="num">{used} of 3</span> re-routes used{d.case.reroutes > 3 ? ' · cap reached' : ''}
@@ -207,11 +214,11 @@ export default function CaseStatus({ caseId, onNew }: { caseId: string; onNew: (
           {steps.map((s, i) => {
             const t = TONE[s.tone]
             return (
-              <li key={s.key} className="rise relative flex gap-4 pb-5 last:pb-0">
+              <li key={s.key} className="rise relative flex gap-4 pb-5 last:pb-0 xl:pb-7">
                 {i < steps.length - 1 && <span className="absolute left-[15px] top-8 h-[calc(100%-1.5rem)] w-px bg-line" aria-hidden="true" />}
                 <span className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${t.dot}`}><Icon name={t.icon} className="h-4 w-4" /></span>
                 <div className="pt-0.5">
-                  <div className="text-base leading-snug">{s.title}</div>
+                  <div className="text-base leading-snug xl:text-lg">{s.title}</div>
                   <div className="num text-sm text-mute">{timeLabel(s.at)}</div>
                 </div>
               </li>
@@ -223,11 +230,22 @@ export default function CaseStatus({ caseId, onNew }: { caseId: string; onNew: (
         )}
       </section>
 
+      <section className="card p-5" aria-label="Case details">
+        <h2 className="text-lg font-bold">Case details</h2>
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-base">
+          <div><dt className="text-sm text-mute">Case</dt><dd className="num font-semibold uppercase tracking-wide">{d.case.case_id.slice(-8)}</dd></div>
+          <div><dt className="text-sm text-mute">People reported</dt><dd className="font-semibold">{nPeople || 'see reviewer'}</dd></div>
+          <div><dt className="text-sm text-mute">Re-routes used</dt><dd className="num font-semibold">{used} of 3{d.case.reroutes > 3 ? ' · cap reached' : ''}</dd></div>
+          <div><dt className="text-sm text-mute">Medical concern</dt><dd className="font-semibold">{inp.medical ? 'Yes' : 'None reported'}</dd></div>
+        </dl>
+      </section>
+
       {err && <p className="text-sm text-mute">Connection problem, retrying… ({err})</p>}
       <p className="text-sm text-mute">Updates every 5 seconds.</p>
       <button onClick={onNew} className="btn btn-secondary w-full">
         New report
       </button>
+      </div>
     </div>
   )
 }

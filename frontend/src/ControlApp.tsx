@@ -6,7 +6,7 @@ import {
 import Evidence from './Evidence'
 import MapView, { STALE_MIN } from './MapView'
 import { shortName } from './fmt'
-import { Badge, Icon, Notice, Skeleton, StateBadge } from './ui'
+import { AuthShell, Badge, Icon, Notice, Skeleton, StateBadge } from './ui'
 
 const SESSION_KEY = 'alaav-control-session' // demo PIN, sessionStorage only. NOT production auth.
 const COLUMNS: { key: string; title: string; tone: string; dot: string }[] = [
@@ -61,7 +61,9 @@ function Login({ onIn }: { onIn: (pin: string) => void }) {
     } finally { setBusy(false) }
   }
   return (
-    <form onSubmit={go} className="rise card mx-auto mt-6 max-w-md space-y-5 p-6">
+    <AuthShell eyebrow="Control room" headline="See every case, shelter and decision in one place."
+      points={['Case board with risk flags and a live audit trail.', 'Assign cases that need a human, with the matcher reasons shown.', 'Shelter capacity, map and real test evidence.']}>
+    <form onSubmit={go} className="card w-full space-y-5 p-6 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber/15 text-amber"><Icon name="lock" className="h-6 w-6" /></div>
       <div>
         <h1 className="text-2xl font-extrabold">Control room sign-in</h1>
@@ -78,6 +80,7 @@ function Login({ onIn }: { onIn: (pin: string) => void }) {
       {err && <Notice tone="bad" icon="alert" role="alert">{err}</Notice>}
       <button disabled={!pin || busy} className="btn btn-primary btn-lg w-full">{busy ? 'Checking…' : 'Sign in'}</button>
     </form>
+    </AuthShell>
   )
 }
 
@@ -208,7 +211,7 @@ function Detail({ pin, id, names, onClose }: { pin: string; id: string; names: R
   const eligible = ranked.filter((c) => c.eligible)
   const rejected = ranked.filter((c) => !c.eligible)
   return (
-    <aside className="rise fixed inset-x-0 bottom-0 top-9 z-30 overflow-y-auto overscroll-contain bg-panel p-4 sm:p-6 xl:sticky xl:top-[7.5rem] xl:z-10 xl:max-h-[calc(100vh-8.5rem)] xl:rounded-2xl xl:border xl:border-line" aria-label="Case detail">
+    <aside className="rise fixed inset-x-0 bottom-0 top-9 z-30 overflow-y-auto overscroll-contain bg-panel p-4 sm:p-6 md:left-auto md:right-0 md:w-[540px] md:border-l md:border-line md:shadow-[-30px_0_60px_-20px_rgba(0,0,0,.75)] xl:sticky xl:w-auto xl:shadow-none xl:inset-x-auto xl:bottom-auto xl:top-[7.5rem] xl:z-10 xl:max-h-[calc(100vh-8.5rem)] xl:rounded-2xl xl:border xl:border-line" aria-label="Case detail">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="eyebrow">Case {ref(id)}</div>
@@ -312,7 +315,7 @@ function ShelterTable({ shelters }: { shelters: Shelter[] }) {
       s.available + s.held + s.occupied + s.out_of_service === s.capacity
     return { s, ok, stale: s.updated_minutes_ago > STALE_MIN }
   })
-  const thl = 'whitespace-nowrap px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-mute'
+  const thl = 'whitespace-nowrap px-2 py-2.5 xl:px-3 text-xs font-semibold uppercase tracking-wide text-mute'
   const th = thl + ' text-right'
   return (
     <section className="card p-4 sm:p-5">
@@ -320,33 +323,33 @@ function ShelterTable({ shelters }: { shelters: Shelter[] }) {
         <h2 className="text-lg font-bold">Shelter capacity</h2>
         <Badge tone="amber" icon="info">occupancy SIMULATED · shelters synthetic</Badge>
       </div>
-      <div className="hidden overflow-x-auto xl:block">
+      <div className="hidden overflow-x-auto lg:block" tabIndex={0} role="region" aria-label="Shelter capacity table">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line"><tr>
             <th className={thl}>Shelter</th><th className={thl}>Type</th>
             <th className={th}>Available</th><th className={th}>Held</th><th className={th}>Occupied</th>
             <th className={th}>Out of service</th><th className={th}>Capacity</th>
-            <th className={thl + ' w-32'}>Split</th><th className={thl}>Check</th><th className={thl}>Updated</th>
+            <th className={thl + ' hidden w-32 xl:table-cell'}>Split</th><th className={thl}>Check</th><th className={thl}>Updated</th>
           </tr></thead>
           <tbody>
             {rows.map(({ s, ok, stale }) => (
               <tr key={s.shelter_id} className="border-b border-line-soft last:border-0 hover:bg-panel-2/60">
-                <td className="min-w-[230px] px-3 py-2.5 font-medium">{s.name.replace('SYNTHETIC ', '')}</td>
-                <td className="px-3 py-2.5 text-xs text-mute">{s.category}</td>
-                <td className="num px-3 py-2.5 text-right text-base font-bold text-ok">{s.available}</td>
-                <td className="num px-3 py-2.5 text-right text-amber">{s.held}</td>
-                <td className="num px-3 py-2.5 text-right">{s.occupied}</td>
-                <td className="num px-3 py-2.5 text-right text-mute">{s.out_of_service}</td>
-                <td className="num px-3 py-2.5 text-right">{s.capacity}</td>
-                <td className="px-3 py-2.5"><SplitBar s={s} /></td>
-                <td className="px-3 py-2.5">{ok ? <Badge tone="ok" icon="check">balanced</Badge> : <Badge tone="bad" icon="alert">MISMATCH</Badge>}</td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-xs">{stale ? <Badge tone="bad" icon="clock">{s.updated_minutes_ago} min · stale</Badge> : <span className="num text-mute">{s.updated_minutes_ago} min</span>}</td>
+                <td className="xl:min-w-[230px] px-2 py-2.5 xl:px-3 font-medium">{s.name.replace('SYNTHETIC ', '')}</td>
+                <td className="px-2 py-2.5 xl:px-3 text-xs text-mute">{s.category}</td>
+                <td className="num px-2 py-2.5 xl:px-3 text-right text-base font-bold text-ok">{s.available}</td>
+                <td className="num px-2 py-2.5 xl:px-3 text-right text-amber">{s.held}</td>
+                <td className="num px-2 py-2.5 xl:px-3 text-right">{s.occupied}</td>
+                <td className="num px-2 py-2.5 xl:px-3 text-right text-mute">{s.out_of_service}</td>
+                <td className="num px-2 py-2.5 xl:px-3 text-right">{s.capacity}</td>
+                <td className="hidden px-2 py-2.5 xl:px-3 xl:table-cell"><SplitBar s={s} /></td>
+                <td className="px-2 py-2.5 xl:px-3">{ok ? <Badge tone="ok" icon="check">balanced</Badge> : <Badge tone="bad" icon="alert">MISMATCH</Badge>}</td>
+                <td className="whitespace-nowrap px-2 py-2.5 xl:px-3 text-xs">{stale ? <Badge tone="bad" icon="clock">{s.updated_minutes_ago} min · stale</Badge> : <span className="num text-mute">{s.updated_minutes_ago} min</span>}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <ul className="grid gap-3 sm:grid-cols-2 xl:hidden">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:hidden">
         {rows.map(({ s, ok, stale }) => (
           <li key={s.shelter_id} className="card-soft p-3">
             <div className="flex items-start justify-between gap-2">
@@ -419,6 +422,7 @@ function Dashboard({ pin, onOut }: { pin: string; onOut: () => void }) {
 
   const tabs: [Tab, string][] = [['board', 'Case board'], ['map', 'Map'], ['shelters', 'Shelters'], ['evidence', 'Evidence']]
   const total = cases?.length ?? 0
+  const docked = tab === 'board' || (tab === 'map' && !!sel)
   const count = (f: (c: BoardCase) => boolean) => (cases ?? []).filter(f).length
   const kpis: { k: string; v: number; tone: string; icon: string }[] = [
     { k: 'Need a person', v: count((c) => c.status === 'NEEDS_REVIEW'), tone: 'text-bad', icon: 'person' },
@@ -469,12 +473,12 @@ function Dashboard({ pin, onOut }: { pin: string; onOut: () => void }) {
         </div>
       )}
 
-      <div className={`grid gap-4 ${sel && tab !== 'evidence' ? 'xl:grid-cols-[minmax(0,1fr)_440px]' : ''}`}>
+      <div className={`grid gap-4 xl:gap-6 ${docked ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}`}>
         <div className="min-w-0">
           {tab === 'board' && (cases === null ? (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true"><p className="sr-only">Loading cases…</p>{COLUMNS.map((c) => <Skeleton key={c.key} className="h-48" />)}</div>
           ) : (
-            <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,208px),1fr))]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
               {COLUMNS.map((col) => {
                 const list = cases.filter((c) => colOf(c.status) === col.key)
                 return (
@@ -496,7 +500,14 @@ function Dashboard({ pin, onOut }: { pin: string; onOut: () => void }) {
           {tab === 'shelters' && <ShelterTable shelters={shelters} />}
           {tab === 'evidence' && <Evidence />}
         </div>
-        {sel && tab !== 'evidence' && <Detail key={sel} pin={pin} id={sel} names={names} onClose={() => setSel(null)} />}
+        {sel && (tab === 'board' || tab === 'map') && <Detail key={sel} pin={pin} id={sel} names={names} onClose={() => setSel(null)} />}
+        {!sel && tab === 'board' && (
+          <aside className="card sticky top-[7.5rem] hidden flex-col items-center justify-center gap-3 p-10 text-center xl:flex xl:min-h-[420px]" aria-label="No case selected">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-panel-2 text-mute"><Icon name="person" className="h-6 w-6" /></span>
+            <h2 className="text-lg font-bold">Select a case</h2>
+            <p className="max-w-xs text-sm text-mute">Open a card to see its audit timeline, the matcher&rsquo;s reasons and, for cases needing a person, the assign form.</p>
+          </aside>
+        )}
       </div>
     </div>
   )

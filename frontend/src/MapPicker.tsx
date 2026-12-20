@@ -91,7 +91,7 @@ export default function MapPicker({
   return (
     <div
       ref={el}
-      className="h-72 w-full overflow-hidden rounded-2xl border border-line sm:h-80"
+      className="h-72 w-full overflow-hidden rounded-2xl border border-line sm:h-80 md:h-[460px] xl:h-[600px] 2xl:h-[660px]"
       role="application"
       aria-label="Map: tap to drop a pin where the people are"
     />

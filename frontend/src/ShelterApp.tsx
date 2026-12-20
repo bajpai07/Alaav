@@ -4,7 +4,7 @@ import {
   type Inbox, type InboxHold, type Shelter,
 } from './api'
 import { mmss } from './fmt'
-import { Badge, Icon, Notice, Skeleton, SyntheticTag } from './ui'
+import { AuthShell, Badge, Icon, Notice, Skeleton, SyntheticTag } from './ui'
 
 const SESSION_KEY = 'alaav-shelter-session' // demo PIN kept in sessionStorage only; NOT production auth
 
@@ -68,7 +68,9 @@ function Login({ onIn }: { onIn: (sid: string, pin: string) => void }) {
   }
 
   return (
-    <form onSubmit={go} className="rise card space-y-5 p-6">
+    <AuthShell eyebrow="Shelter console" headline="Answer bed requests in seconds."
+      points={['Requests for your shelter appear here within 5 seconds.', 'Accept to confirm the beds, or decline to release them.', 'A declined or unanswered request is re-routed automatically.']}>
+    <form onSubmit={go} className="card w-full space-y-5 p-6 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber/15 text-amber"><Icon name="home" className="h-6 w-6" /></div>
       <header>
         <h1 className="text-2xl font-extrabold">Shelter sign-in</h1>
@@ -105,6 +107,7 @@ function Login({ onIn }: { onIn: (sid: string, pin: string) => void }) {
         {busy ? 'Checking…' : locked ? 'Locked' : 'Sign in'}
       </button>
     </form>
+    </AuthShell>
   )
 }
 
@@ -116,7 +119,8 @@ function Capacity({ s }: { s: Inbox['shelter'] }) {
   ]
   const pct = (n: number) => `${(n / s.capacity) * 100}%`
   return (
-    <section className="card p-4" aria-label="Capacity">
+    <section className="card p-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:items-center lg:gap-x-10 lg:p-6" aria-label="Capacity">
+      <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-bold">Capacity: <span className="num">{s.capacity}</span> beds</h2>
         <Badge tone="amber" icon="info">occupancy simulated</Badge>
@@ -128,20 +132,21 @@ function Capacity({ s }: { s: Inbox['shelter'] }) {
         <span style={{ width: pct(s.out_of_service) }} className="bg-line" />
         <span style={{ width: pct(s.available) }} className="bg-ok" />
       </div>
-      <dl className="mt-3 grid grid-cols-4 gap-2 text-center">
-        {cells.map(([k, v, c, dot]) => (
-          <div key={k} className="card-soft px-1 py-2.5">
-            <dd className={`num text-2xl font-bold leading-none ${c}`}>{v}</dd>
-            <dt className="mt-1.5 flex items-center justify-center gap-1 text-xs leading-tight text-mute"><span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} aria-hidden="true" />{k}</dt>
-          </div>
-        ))}
-      </dl>
       <p className={`mt-3 flex items-start gap-2 text-sm ${s.invariant_ok ? 'text-ok' : 'text-bad'}`}>
         <Icon name={s.invariant_ok ? 'check' : 'alert'} className="mt-0.5 h-4 w-4" />
         {s.invariant_ok
           ? 'Counts balance: available + held + occupied + out of service = capacity.'
           : 'WARNING: counts do not add up to capacity. Tell the control room.'}
       </p>
+      </div>
+      <dl className="mt-3 grid grid-cols-4 gap-2 text-center lg:mt-0 lg:gap-3">
+        {cells.map(([k, v, c, dot]) => (
+          <div key={k} className="card-soft px-1 py-2.5 lg:py-4">
+            <dd className={`num text-2xl font-bold leading-none lg:text-4xl ${c}`}>{v}</dd>
+            <dt className="mt-1.5 flex items-center justify-center gap-1 text-xs leading-tight text-mute"><span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} aria-hidden="true" />{k}</dt>
+          </div>
+        ))}
+      </dl>
     </section>
   )
 }
@@ -291,7 +296,7 @@ function InboxView({ sid, pin, onOut }: { sid: string; pin: string; onOut: () =>
   }
   const serverNow = now + skew
   return (
-    <div className="rise space-y-5">
+    <div className="rise space-y-5 lg:space-y-6">
       <header className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold leading-tight">{data.shelter.name}</h1>
@@ -309,11 +314,13 @@ function InboxView({ sid, pin, onOut }: { sid: string; pin: string; onOut: () =>
             No requests right now. New ones appear here within 5 seconds.
           </div>
         ) : (
-          data.holds.map((h) => (
+          <div className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {data.holds.map((h) => (
             <HoldCard key={h.hold_id} h={h} left={h.expires_at - serverNow} busy={busyId === h.hold_id}
               onAccept={(id) => act(id, () => acceptHold(sid, pin, id), 'Confirmed. The volunteer can see it now.')}
               onDecline={(id, reason) => act(id, () => declineHold(sid, pin, id, reason), 'Declined. The beds were released and another shelter is being tried.')} />
-          ))
+          ))}
+          </div>
         )}
       </section>
       {err && <p className="text-sm text-mute">Connection problem, retrying… ({err})</p>}

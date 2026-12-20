@@ -118,16 +118,16 @@ export default function ReportForm({ onCreated }: { onCreated: (id: string) => v
   }
 
   return (
-    <div className="rise space-y-7">
-      <header>
-        <h1 className="text-3xl font-extrabold leading-tight">Report people sleeping outside</h1>
-        <p className="mt-2 text-base text-mute">
+    <div className="rise grid gap-y-7 md:grid-cols-2 md:gap-x-8 xl:grid-cols-[minmax(0,560px)_minmax(0,1fr)] xl:gap-x-12">
+      <header className="md:col-span-2">
+        <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl">Report people sleeping outside</h1>
+        <p className="mt-2 max-w-2xl text-base text-mute">
           Tell us how many people and where. We find an eligible shelter and ask it to confirm a bed. No names, no photos.
         </p>
       </header>
 
       {!useText && (
-        <section className="space-y-3" aria-label="Who is outside">
+        <section className="space-y-3 md:col-start-1" aria-label="Who is outside">
           <StepHead n={1} title="Who is outside?" />
           <Stepper label="Men" hint="adult men" value={men} onChange={setMen} />
           <Stepper label="Women" hint="adult women" value={women} onChange={setWomen} />
@@ -170,12 +170,16 @@ export default function ReportForm({ onCreated }: { onCreated: (id: string) => v
         </section>
       )}
 
-      <section className="space-y-3" aria-label="Location">
+      <section className="space-y-3 md:col-start-1" aria-label="Location">
         <StepHead n={useText ? 1 : 2} title="Where are they?">
           <button type="button" onClick={locate} className="btn btn-secondary text-sm">
             <Icon name="gps" /> Use my GPS
           </button>
         </StepHead>
+      </section>
+
+      {/* the map: below the step heading on mobile, a sticky right-hand column from tablet up */}
+      <div className="space-y-3 md:sticky md:top-14 md:col-start-2 md:row-span-5 md:row-start-2 md:self-start">
         <MapPicker pin={pin} onPin={(p) => { setPin(p); setGpsMsg('Tap the map again to move it.') }} shelters={shelters} />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-mute" aria-label="Map legend">
           <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3.5 w-3.5 rounded-full border-2 border-white bg-amber" /> Your pin</span>
@@ -186,17 +190,18 @@ export default function ReportForm({ onCreated }: { onCreated: (id: string) => v
         ) : (
           <p className="text-sm text-mute" aria-live="polite">{gpsMsg || 'Tap the map to drop a pin where the people are.'}</p>
         )}
-        <input
-          value={landmark}
-          onChange={(e) => setLandmark(e.target.value)}
-          maxLength={80}
-          placeholder="Landmark (optional), e.g. metro gate 2"
-          aria-label="Landmark (optional)"
-          className="field text-base"
-        />
-      </section>
+      </div>
 
-      <section className="rounded-2xl border border-dashed border-line bg-transparent">
+      <input
+        value={landmark}
+        onChange={(e) => setLandmark(e.target.value)}
+        maxLength={80}
+        placeholder="Landmark (optional), e.g. metro gate 2"
+        aria-label="Landmark (optional)"
+        className="field text-base md:col-start-1"
+      />
+
+      <section className="rounded-2xl border border-dashed border-line bg-transparent md:col-start-1">
         <button
           type="button"
           onClick={() => { setUseText(!useText); setAiMsg('') }}
@@ -227,8 +232,9 @@ export default function ReportForm({ onCreated }: { onCreated: (id: string) => v
         {aiMsg && <div className="mx-4 mb-4"><Notice tone="bad" icon="alert" role="alert">{aiMsg}</Notice></div>}
       </section>
 
-      <section className="space-y-3" aria-label="Send">
-        <StepHead n={useText ? 2 : 3} title="Send" />
+      {/* Send: a sticky bottom bar on phones, a normal step on larger screens */}
+      <section aria-label="Send" className="space-y-3 max-md:sticky max-md:bottom-0 max-md:z-30 max-md:-mx-4 max-md:border-t max-md:border-line max-md:bg-ink/95 max-md:px-4 max-md:py-3 max-md:backdrop-blur md:col-start-1">
+        <div className="max-md:hidden"><StepHead n={useText ? 2 : 3} title="Send" /></div>
         {!useText && (
           <p className="text-sm text-mute"><span className="num font-semibold text-text">{total}</span> {total === 1 ? 'person' : 'people'} · {pin ? 'pin dropped' : 'no pin yet'}</p>
         )}

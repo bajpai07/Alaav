@@ -94,7 +94,7 @@ export default function MapView({ shelters, cases, onPick }: {
 
   return (
     <div className="space-y-3">
-      <div ref={el} className="h-[440px] w-full overflow-hidden rounded-2xl border border-line md:h-[560px] xl:h-[620px] 2xl:h-[720px]" role="application" aria-label="Map of shelters and active cases" />
+      <div ref={el} className="h-[440px] w-full overflow-hidden rounded-2xl border border-line md:h-[560px] xl:h-[640px] 2xl:h-[690px]" role="application" aria-label="Map of shelters and active cases" />
       <div className="card grid gap-x-6 gap-y-2 p-3.5 text-sm sm:grid-cols-2 lg:grid-cols-3" aria-label="Map legend">
         <div className="flex items-center gap-2"><span className="inline-block h-4 w-4 shrink-0 rounded-[5px] bg-ok" />3+ beds free</div>
         <div className="flex items-center gap-2"><span className="inline-block h-4 w-4 shrink-0 rounded-[5px] bg-amber" />under 3 beds (capacity risk)</div>
