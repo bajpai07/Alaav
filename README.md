@@ -228,7 +228,7 @@ The screenshots here and the hero image show the current UI, captured against a 
 </tr>
 <tr>
 <td align="center"><img src="docs/screenshots/11-control-map.png" width="420" alt="Control room map of synthetic shelters with a dashed line from a case to its held shelter"><br><sub>7. Map and audit timeline (OpenStreetMap tiles).</sub></td>
-<td align="center"><img src="docs/screenshots/13-control-evidence.png" width="420" alt="Evidence tab showing the real test run results, including the seven errors"><br><sub>8. The Evidence tab shows real results (this image is from the 2026-12-19 run, including its errors).</sub></td>
+<td align="center"><img src="docs/screenshots/13-control-evidence.png" width="420" alt="Evidence tab showing the real test run results, all 296 tests passing"><br><sub>8. The Evidence tab shows real results (the 2026-12-20 run).</sub></td>
 </tr>
 </table>
 

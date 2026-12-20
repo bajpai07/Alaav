@@ -55,7 +55,7 @@ export default function Evidence() {
         <h2 className="text-lg font-bold">Last full backend test run</h2>
         <div className="mt-2 flex flex-wrap items-baseline gap-x-6 gap-y-1">
           <span className="text-3xl font-extrabold text-ok">{run.counts.passed} <span className="text-base font-semibold">passed</span></span>
-          <span className={`text-3xl font-extrabold ${run.counts.failed ? 'text-bad' : 'text-mute'}`}>{run.counts.failed} <span className="text-base font-semibold">failed</span></span>
+          <span className={`text-3xl font-extrabold ${run.counts.failed ? 'text-bad' : 'text-mute'}`}>{run.counts.failed ?? 0} <span className="text-base font-semibold">failed</span></span>
         </div>
         <p className="mt-2 text-xs text-mute">
           Real DynamoDB table <code>{run.table}</code> in {run.region}. Started {run.started_utc.replace('T', ' ').slice(0, 19)} UTC.
